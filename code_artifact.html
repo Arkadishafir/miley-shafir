@@ -1,0 +1,2084 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מיילי שפיר • הרפתקת המספרים והסיפורים</title>
+    <!-- גופנים ברורים בעברית: Rubik לכותרות וכפתורים, Assistant לקריאה חלקה -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Rubik:wght@500;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Assistant', 'sans-serif'],
+                        display: ['Rubik', 'sans-serif'],
+                    },
+                    animation: {
+                        'pop': 'pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards',
+                        'shake': 'shake 0.4s ease-in-out',
+                    },
+                    keyframes: {
+                        pop: {
+                            '0%': { opacity: '0', transform: 'scale(0.94) translateY(8px)' },
+                            '100%': { opacity: '1', transform: 'scale(1) translateY(0)' },
+                        },
+                        shake: {
+                            '0%, 100%': { transform: 'translateX(0)' },
+                            '25%, 75%': { transform: 'translateX(-6px)' },
+                            '50%': { transform: 'translateX(6px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Assistant', sans-serif;
+            background-color: #f8fafc;
+            user-select: none;
+        }
+        h1, h2, h3, h4, .font-display {
+            font-family: 'Rubik', sans-serif;
+        }
+        /* כפתורים תלת-ממדיים ברורים ללחיצה */
+        .btn-3d {
+            transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.18);
+        }
+        .btn-3d:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 7px 0 rgba(0, 0, 0, 0.18);
+            filter: brightness(1.03);
+        }
+        .btn-3d:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.18);
+        }
+        /* אנימציית גלי קול בזמן הקראה */
+        .sound-wave span {
+            display: inline-block;
+            width: 3px;
+            height: 12px;
+            background-color: currentColor;
+            border-radius: 99px;
+            animation: wave 0.9s infinite ease-in-out;
+        }
+        .sound-wave span:nth-child(2) { animation-delay: 0.15s; height: 18px; }
+        .sound-wave span:nth-child(3) { animation-delay: 0.3s; height: 10px; }
+        @keyframes wave {
+            0%, 100% { transform: scaleY(0.5); }
+            50% { transform: scaleY(1.25); }
+        }
+        /* קונפטי */
+        .confetti {
+            position: fixed;
+            width: 11px;
+            height: 11px;
+            border-radius: 3px;
+            pointer-events: none;
+            z-index: 100;
+            animation: fall linear forwards;
+        }
+        @keyframes fall {
+            0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-b from-slate-100 via-sky-50 to-emerald-50 text-slate-800">
+
+    <!-- =================================================================
+         סרגל ניווט עליון קבוע (מוצג בתוך המשחק)
+         ================================================================= -->
+    <header id="top-navbar" class="hidden sticky top-0 z-40 bg-white border-b-4 border-slate-200 shadow-md px-3 sm:px-6 py-2.5">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            
+            <!-- פרטי השחקן וכיתה + כפתור חזרה למסך הראשי -->
+            <div class="flex items-center gap-2.5">
+                <button onclick="goToStartScreen()" class="btn-3d bg-slate-100 hover:bg-slate-200 text-slate-700 font-display font-bold text-xs sm:text-sm px-3 py-2 rounded-xl border border-slate-300 flex items-center gap-1.5" title="חזרה לבחירת כיתה ודמות">
+                    <span>🏠</span>
+                    <span>החלף כיתה</span>
+                </button>
+                <div class="flex items-center gap-2 bg-slate-50 border-2 border-slate-200 px-3 py-1.5 rounded-2xl">
+                    <span id="nav-avatar" class="text-2xl">👦</span>
+                    <div class="leading-tight">
+                        <span class="block font-display font-black text-xs sm:text-sm text-indigo-700">מיילי שפיר</span>
+                        <span id="nav-grade" class="block font-display font-bold text-xs text-slate-600">כיתה א׳</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- לשוניות מעבר ברורות בין מתמטיקה, סיפורים והישגים -->
+            <nav class="flex items-center gap-2 w-full lg:w-auto order-3 lg:order-2">
+                <button id="tab-math" onclick="switchMode('math')"
+                    class="btn-3d flex-1 lg:flex-initial font-display font-extrabold text-sm sm:text-base px-4 sm:px-5 py-2.5 rounded-2xl flex items-center justify-center gap-2 bg-emerald-600 text-white border-2 border-emerald-700">
+                    <span>🧮</span>
+                    <span>תרגילי מתמטיקה</span>
+                </button>
+                <button id="tab-stories" onclick="switchMode('stories')"
+                    class="btn-3d flex-1 lg:flex-initial font-display font-extrabold text-sm sm:text-base px-4 sm:px-5 py-2.5 rounded-2xl flex items-center justify-center gap-2 bg-white text-blue-700 border-2 border-blue-200 hover:bg-blue-50">
+                    <span>📖</span>
+                    <span>סיפורים והקראה</span>
+                </button>
+                <button id="tab-achievements" onclick="switchMode('achievements')"
+                    class="btn-3d flex-1 lg:flex-initial font-display font-extrabold text-sm sm:text-base px-4 sm:px-5 py-2.5 rounded-2xl flex items-center justify-center gap-2 bg-white text-amber-700 border-2 border-amber-200 hover:bg-amber-50">
+                    <span>🏆</span>
+                    <span>ההישגים שלי</span>
+                </button>
+            </nav>
+
+            <!-- ניקוד כוכבים + השתקה -->
+            <div class="flex items-center gap-2 order-2 lg:order-3">
+                <div class="bg-amber-100 border-2 border-amber-300 px-3 py-1.5 rounded-2xl flex items-center gap-1.5 font-display font-black text-amber-900 text-sm sm:text-base">
+                    <span>⭐</span>
+                    <span id="nav-stars">0</span>
+                </div>
+                <button id="btn-mute" onclick="toggleMute()" class="btn-3d bg-slate-100 hover:bg-slate-200 w-10 h-10 rounded-xl border border-slate-300 flex items-center justify-center text-lg" title="הפעל/השתק צלילים">
+                    🔊
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- =================================================================
+         מסך 1: מסך פתיחה ממוקד ב-3 שלבים ברורים
+         ================================================================= -->
+    <main id="screen-start" class="max-w-5xl mx-auto px-4 py-6 sm:py-10 space-y-6 animate-pop">
+        
+        <!-- כותרת ראשית -->
+        <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-lg border-2 border-slate-200 text-center space-y-3">
+            <div class="inline-flex items-center gap-2 bg-gradient-to-l from-amber-100 to-pink-100 border-2 border-amber-300 text-amber-950 font-display font-extrabold text-sm sm:text-base px-4 py-1.5 rounded-full shadow-sm">
+                <span>ברוכה הבאה למשחק של מיילי שפיר! 🌟</span>
+            </div>
+            <h1 class="text-3xl sm:text-5xl font-black text-slate-900">
+                מיילי שפיר • הרפתקת המספרים והסיפורים
+            </h1>
+            <p class="text-base sm:text-xl text-slate-600 font-semibold">
+                לומדים <span class="text-emerald-600 font-extrabold">מתמטיקה</span> ו<span class="text-blue-600 font-extrabold">קריאה עם הקראה קולית</span> בצורה ברורה ומהנה!
+            </p>
+        </div>
+
+        <!-- שלב 1: בחירת דמות -->
+        <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-md border-2 border-slate-200 space-y-4">
+            <div class="flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-full bg-amber-400 text-slate-900 font-display font-black flex items-center justify-center">1</span>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-slate-800">בחרו את הדמות שתלווה את מיילי:</h2>
+            </div>
+            <div id="start-characters" class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                <!-- ירונדר דינמית -->
+            </div>
+        </section>
+
+        <!-- שלב 2: בחירת כיתה (א' עד ו') -->
+        <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-md border-2 border-slate-200 space-y-4">
+            <div class="flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-full bg-amber-400 text-slate-900 font-display font-black flex items-center justify-center">2</span>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-slate-800">בחרו כיתה (א׳ עד ו׳):</h2>
+            </div>
+            <div id="start-grades" class="grid grid-cols-3 sm:grid-cols-6 gap-3">
+                <!-- ירונדר דינמית -->
+            </div>
+
+            <!-- כרטיס תצוגה ברור של מה לומדים בכיתה הנבחרת -->
+            <div id="grade-preview-box" class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                <div class="flex items-center gap-3.5">
+                    <span id="preview-emoji" class="text-4xl sm:text-5xl bg-white p-3 rounded-2xl shadow-sm border border-slate-200">🐸</span>
+                    <div>
+                        <div id="preview-title" class="font-display font-black text-lg sm:text-xl text-slate-900">כיתה א׳ — עמק הספירה והמספרים</div>
+                        <p class="text-xs sm:text-sm text-slate-500 font-bold">התוכן מותאם במדויק לתוכנית הלימודים</p>
+                    </div>
+                </div>
+                <div class="space-y-1.5 text-sm sm:text-base">
+                    <div class="flex items-center gap-2 text-emerald-800 font-bold">
+                        <span>🧮 במתמטיקה:</span>
+                        <span id="preview-math" class="font-normal text-slate-700">ספירה, חיבור וחיסור עד 20, השלמה ל-10</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-blue-800 font-bold">
+                        <span>📖 בקריאה:</span>
+                        <span id="preview-reading" class="font-normal text-slate-700">סיפורים קצרים ומנוקדים עם הקראה</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- שלב 3: בחירה ישירה בין מתמטיקה לסיפורים -->
+        <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-md border-2 border-slate-200 space-y-4">
+            <div class="flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-full bg-amber-400 text-slate-900 font-display font-black flex items-center justify-center">3</span>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-slate-800">במה תרצו להתחיל עכשיו?</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- כפתור ירוק גדול: מתמטיקה -->
+                <button onclick="launchGame('math')"
+                    class="btn-3d bg-gradient-to-l from-emerald-500 to-green-600 text-white p-6 rounded-3xl border-4 border-emerald-300 text-right flex items-center justify-between gap-4">
+                    <div>
+                        <span class="inline-block bg-white/25 text-xs font-extrabold px-3 py-1 rounded-full mb-1.5">תרגול חשבון אינטראקטיבי</span>
+                        <div class="font-display font-black text-2xl sm:text-3xl">🧮 התחל תרגול מתמטיקה</div>
+                        <p class="text-emerald-50 text-sm sm:text-base mt-1 font-medium">
+                            תרגילים אינסופיים עם מקלדת מספרים + אתגרי חשיבה מומחשים!
+                        </p>
+                    </div>
+                    <span class="text-5xl shrink-0">⬅️</span>
+                </button>
+
+                <!-- כפתור כחול גדול: סיפורים והקראה -->
+                <button onclick="launchGame('stories')"
+                    class="btn-3d bg-gradient-to-l from-blue-500 to-indigo-600 text-white p-6 rounded-3xl border-4 border-blue-300 text-right flex items-center justify-between gap-4">
+                    <div>
+                        <span class="inline-block bg-white/25 text-xs font-extrabold px-3 py-1 rounded-full mb-1.5">קריאה, האזנה וחשבון מהסיפור</span>
+                        <div class="font-display font-black text-2xl sm:text-3xl">📖 התחל סיפורים והקראה</div>
+                        <p class="text-blue-50 text-sm sm:text-base mt-1 font-medium">
+                            סיפורים מרתקים עם כפתור הקראה קולית, שאלות הבנה ושאלות חשבון!
+                        </p>
+                    </div>
+                    <span class="text-5xl shrink-0">⬅️</span>
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- =================================================================
+         מסך 2: זירת המתמטיקה הייעודית (ירוק / כתום)
+         ================================================================= -->
+    <section id="view-math" class="hidden max-w-6xl mx-auto px-4 py-6 space-y-6 animate-pop">
+        
+        <!-- כותרת הזירה + בחירת סוג תרגול מתמטי -->
+        <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-md border-4 border-emerald-400 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+                <div class="flex items-center gap-2 mb-1">
+                    <span class="bg-emerald-100 text-emerald-800 font-extrabold text-xs sm:text-sm px-3 py-1 rounded-full">
+                        זירת המתמטיקה • <span id="math-grade-label">כיתה א׳</span>
+                    </span>
+                    <span class="text-sm font-bold text-slate-500">נפתרו בהצלחה: <strong id="math-solved-count" class="text-emerald-700">0</strong></span>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-black text-slate-900">🧮 בוחרים סוג תרגול ומתחילים לפתור!</h2>
+            </div>
+
+            <!-- שני תתי-מצבים ברורים במתמטיקה -->
+            <div class="flex flex-wrap gap-2.5">
+                <button id="subtab-infinite" onclick="setMathSubMode('infinite')"
+                    class="btn-3d font-display font-extrabold text-sm sm:text-base px-4 py-3 rounded-2xl bg-emerald-600 text-white border-2 border-emerald-700 flex items-center gap-2">
+                    <span>⚡</span>
+                    <span>תרגול מהיר (אינסופי)</span>
+                </button>
+                <button id="subtab-challenges" onclick="setMathSubMode('challenges')"
+                    class="btn-3d font-display font-extrabold text-sm sm:text-base px-4 py-3 rounded-2xl bg-orange-50 text-orange-800 border-2 border-orange-300 hover:bg-orange-100 flex items-center gap-2">
+                    <span>🎯</span>
+                    <span>אתגרי חשיבה והמחשה (5 שלבים)</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- תת-מצב א': תרגול מתמטי אינסופי עם מקלדת מספרים על המסך -->
+        <div id="math-infinite-panel" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- כרטיס התרגיל (צד ימין - 7 עמודות) -->
+            <div class="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-8 shadow-lg border-4 border-emerald-300 space-y-6">
+                <div class="flex items-center justify-between gap-2">
+                    <span id="inf-topic-badge" class="bg-emerald-100 text-emerald-900 font-extrabold text-sm px-3.5 py-1 rounded-full">
+                        חיבור וחיסור
+                    </span>
+                    <button id="btn-speak-inf" onclick="speakMathInfinite()"
+                        class="btn-3d bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold text-sm px-4 py-2 rounded-xl flex items-center gap-2">
+                        <span>🔊</span>
+                        <span>הקרא תרגיל</span>
+                    </button>
+                </div>
+
+                <!-- שאלה מילולית קצרה או הנחיה -->
+                <p id="inf-prompt" class="text-lg sm:text-xl font-bold text-slate-700">
+                    חשבו את התרגיל הבא:
+                </p>
+
+                <!-- תיבת התרגיל הענקית (משמאל לימין כדי שהמשוואה תוצג בצורה מתמטית מדויקת) -->
+                <div dir="ltr" class="bg-emerald-50/90 border-4 border-emerald-200 rounded-3xl p-6 sm:p-8 text-center shadow-inner">
+                    <div id="inf-equation" class="font-display font-black text-4xl sm:text-6xl text-slate-900 tracking-wider">
+                        12 + 8 = ?
+                    </div>
+                    <!-- עזר ויזואלי אוטומטי לכיתות א'-ב' -->
+                    <div id="inf-visual" class="mt-4 text-2xl sm:text-3xl tracking-widest"></div>
+                </div>
+
+                <!-- תיבת קלט התשובה של הילד -->
+                <div class="flex flex-col sm:flex-row items-center gap-3">
+                    <label for="inf-answer-input" class="font-display font-extrabold text-lg text-slate-700 shrink-0">התשובה שלכם:</label>
+                    <input id="inf-answer-input" type="text" inputmode="decimal" dir="ltr" autocomplete="off"
+                        placeholder="?"
+                        onkeydown="if(event.key==='Enter') checkInfiniteAnswer()"
+                        class="w-full text-center font-display font-black text-3xl sm:text-4xl py-3 px-4 rounded-2xl border-4 border-emerald-400 bg-white focus:outline-none focus:border-emerald-600 text-slate-900 shadow-inner" />
+                </div>
+
+                <!-- תיבת משוב מיידית -->
+                <div id="inf-feedback" class="hidden rounded-2xl p-4 border-2 font-bold text-base sm:text-lg animate-pop"></div>
+
+                <!-- כפתורי פעולה -->
+                <div class="flex flex-wrap gap-3">
+                    <button id="btn-check-inf" onclick="checkInfiniteAnswer()"
+                        class="btn-3d flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-display font-black text-xl py-3.5 px-6 rounded-2xl">
+                        ✅ בדוק תשובה
+                    </button>
+                    <button onclick="generateInfiniteExercise()"
+                        class="btn-3d bg-slate-200 hover:bg-slate-300 text-slate-800 font-display font-bold text-base py-3.5 px-5 rounded-2xl">
+                        🔄 תרגיל חדש
+                    </button>
+                </div>
+            </div>
+
+            <!-- מקלדת מספרים נוחה על המסך (צד שמאל - 5 עמודות) -->
+            <div class="lg:col-span-5 bg-white rounded-3xl p-5 sm:p-6 shadow-lg border-2 border-slate-200">
+                <div class="text-center mb-3">
+                    <span class="font-display font-extrabold text-slate-700 text-base">⌨️ מקלדת מספרים (אפשר גם במקלדת המחשב)</span>
+                </div>
+                <div dir="ltr" class="grid grid-cols-3 gap-2.5">
+                    <button onclick="numpadPress('7')" class="btn-3d bg-slate-100 hover:bg-emerald-50 font-display font-black text-2xl sm:text-3xl py-4 rounded-2xl border border-slate-300">7</button>
+                    <button onclick="numpadPress('8')" class="btn-3d bg-slate-100 hover:bg-emerald-50 font-display font-black text-2xl sm:text-3xl py-4 rounded-2xl border border-slate-300">8</button>
+                    <button onclick="numpadPress('9')" class="btn-3d bg-slate-100 hover:bg-emerald-50 font-display font-black text-2xl sm:text-3xl py-4 rounded-2xl border border-slate-300">9</button>
+
+                    <button onclick="numpadPress('4')" class="btn-3d bg-slate-100 hover:bg-emerald-50 font-display font-black text-2xl sm:text-3xl py-4 rounded-2xl border border-slate-300">4</button>
+                    <button onclick="numpadPress('5')" class="btn-3d bg-slate-100 hover:bg-emerald-50 font-display font-black text-2xl sm:text-3xl py-4 rounded-2xl border border-slate-300">5</button>
+                    <button onclick="numpadPress('6')" class="btn-3d bg-slate-100 hover:bg-emerald-50 font-display font-black text-2xl sm:text-3xl py-4 rounded-2xl border border-slate-300">6</button>
+
+                    <button onclick="numpadPress('1')" class="btn-3d bg-slate-100 hover:bg-emerald-50 font-display font-black text-2xl sm:text-3xl py-4 rounded-2xl border border-slate-300">1</button>
+                    <button onclick="numpadPress('2')" class="btn-3d bg-slate-100 hover:bg-emerald-50 font-display font-black text-2xl sm:text-3xl py-4 rounded-2xl border border-slate-300">2</button>
+                    <button onclick="numpadPress('3')" class="btn-3d bg-slate-100 hover:bg-emerald-50 font-display font-black text-2xl sm:text-3xl py-4 rounded-2xl border border-slate-300">3</button>
+
+                    <button onclick="numpadPress('-')" class="btn-3d bg-amber-100 hover:bg-amber-200 text-amber-900 font-display font-black text-2xl py-4 rounded-2xl border border-amber-300" title="מינוס למספרים שליליים">-</button>
+                    <button onclick="numpadPress('0')" class="btn-3d bg-slate-100 hover:bg-emerald-50 font-display font-black text-2xl sm:text-3xl py-4 rounded-2xl border border-slate-300">0</button>
+                    <button onclick="numpadPress('.')" class="btn-3d bg-amber-100 hover:bg-amber-200 text-amber-900 font-display font-black text-2xl py-4 rounded-2xl border border-amber-300" title="נקודה עשרונית">.</button>
+
+                    <button onclick="numpadBackspace()" class="btn-3d col-span-1 bg-rose-100 hover:bg-rose-200 text-rose-800 font-display font-extrabold text-lg py-3.5 rounded-2xl border border-rose-300">⌫ מחק</button>
+                    <button onclick="numpadClear()" class="btn-3d col-span-2 bg-slate-200 hover:bg-slate-300 text-slate-800 font-display font-extrabold text-lg py-3.5 rounded-2xl border border-slate-300">נקה הכל</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- תת-מצב ב': 5 אתגרי חשיבה והמחשה מותאמים אישית לכל כיתה -->
+        <div id="math-challenges-panel" class="hidden space-y-5">
+            <!-- בורר אתגרים 1 עד 5 -->
+            <div id="challenge-pills" class="flex flex-wrap gap-2.5 justify-center">
+                <!-- ירונדר דינמית -->
+            </div>
+
+            <!-- כרטיס האתגר הפעיל -->
+            <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-lg border-4 border-orange-300 max-w-4xl mx-auto space-y-6">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span id="chal-badge" class="bg-orange-100 text-orange-900 font-extrabold text-sm px-3.5 py-1 rounded-full">
+                        אתגר 1 מתוך 5
+                    </span>
+                    <button id="btn-speak-chal" onclick="speakMathChallenge()"
+                        class="btn-3d bg-orange-500 hover:bg-orange-600 text-white font-display font-bold text-sm px-4 py-2 rounded-xl flex items-center gap-2">
+                        <span>🔊</span>
+                        <span>הקרא אתגר</span>
+                    </button>
+                </div>
+
+                <h3 id="chal-question" class="text-xl sm:text-2xl font-extrabold text-slate-900 leading-snug">
+                    <!-- שאלת האתגר -->
+                </h3>
+
+                <!-- תיבת המחשה ויזואלית ברורה -->
+                <div id="chal-visual" class="bg-orange-50 border-2 border-orange-200 rounded-2xl p-5 text-center font-display font-extrabold text-xl sm:text-2xl text-orange-950" dir="auto">
+                    <!-- המחשה -->
+                </div>
+
+                <!-- כפתור רמז -->
+                <div>
+                    <button onclick="toggleChalHint()" class="text-sm font-extrabold text-orange-700 bg-orange-100 hover:bg-orange-200 px-3.5 py-1.5 rounded-xl border border-orange-300">
+                        💡 צריכים רמז? לחצו כאן
+                    </button>
+                    <p id="chal-hint" class="hidden mt-2 bg-amber-50 border border-amber-300 text-amber-950 p-3 rounded-xl text-base font-semibold"></p>
+                </div>
+
+                <!-- 4 אפשרויות בחירה גדולות -->
+                <div id="chal-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <!-- כפתורי בחירה -->
+                </div>
+
+                <!-- משוב והסבר פדגוגי -->
+                <div id="chal-feedback" class="hidden rounded-2xl p-5 border-2 animate-pop space-y-3">
+                    <div id="chal-feedback-text" class="text-base sm:text-lg font-bold"></div>
+                    <button id="chal-next-btn" onclick="nextMathChallenge()" class="btn-3d bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold px-5 py-2.5 rounded-xl">
+                        לאתגר הבא ⬅️
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- =================================================================
+         מסך 3: זירת הסיפורים וההקראה + חשבון מתוך הסיפור (כחול + ירוק)
+         ================================================================= -->
+    <section id="view-stories" class="hidden max-w-7xl mx-auto px-4 py-6 space-y-5 animate-pop">
+        
+        <!-- סרגל בחירת סיפור 1 / 2 / 3 -->
+        <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-md border-4 border-blue-300 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-2.5">
+                <span class="text-3xl">📖</span>
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-black text-slate-900">סיפורים והקראה • <span id="story-grade-label" class="text-blue-700">כיתה א׳</span></h2>
+                    <p class="text-xs sm:text-sm text-slate-600 font-semibold">קראו או האזינו לסיפור בצד ימין, וענו על שתי השאלות בצד שמאל!</p>
+                </div>
+            </div>
+
+            <!-- כפתורי בחירת סיפור -->
+            <div id="story-selector-pills" class="flex flex-wrap gap-2">
+                <!-- סיפור 1, 2, 3 -->
+            </div>
+        </div>
+
+        <!-- פריסה מפוצלת וברורה: ימין = הסיפור + הקראה | שמאל = שאלת הבנת הנקרא + שאלת מתמטיקה -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- פאנל ימני (6 עמודות): כרטיס הסיפור עם כפתור הקראה בולט -->
+            <article class="lg:col-span-6 bg-white rounded-3xl p-6 sm:p-7 shadow-lg border-4 border-blue-400 space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-blue-100 pb-4">
+                    <div class="flex items-center gap-3">
+                        <span id="story-icon" class="text-4xl bg-blue-50 p-2.5 rounded-2xl border border-blue-200">🦔</span>
+                        <div>
+                            <span class="text-xs font-extrabold text-blue-600 block">סיפור ההרפתקה</span>
+                            <h3 id="story-title" class="text-xl sm:text-2xl font-black text-slate-900">כותרת הסיפור</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- סרגל שליטה בהקראה קולית -->
+                <div class="bg-blue-50 border-2 border-blue-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+                    <button id="btn-read-story-main" onclick="toggleStorySpeech()"
+                        class="btn-3d bg-blue-600 hover:bg-blue-700 text-white font-display font-extrabold text-base sm:text-lg px-5 py-2.5 rounded-xl flex items-center gap-2.5">
+                        <span id="story-speak-icon" class="text-xl">🔊</span>
+                        <span id="story-speak-label">הקרא לי את הסיפור</span>
+                        <span id="story-wave" class="hidden sound-wave ml-1"><span></span><span></span><span></span></span>
+                    </button>
+
+                    <button id="btn-speech-speed" onclick="toggleSpeechSpeed()"
+                        class="bg-white hover:bg-blue-100 text-blue-900 font-bold text-xs sm:text-sm px-3 py-2 rounded-xl border border-blue-300 flex items-center gap-1.5" title="שנה מהירות הקראה">
+                        <span>🐢</span>
+                        <span id="speech-speed-label">קצב: רגיל</span>
+                    </button>
+                </div>
+
+                <!-- גוף הסיפור -->
+                <div class="bg-amber-50/60 border-2 border-amber-200/80 rounded-2xl p-5 sm:p-6">
+                    <p id="story-body" class="text-slate-900 font-semibold leading-loose">
+                        <!-- טקסט הסיפור -->
+                    </p>
+                </div>
+            </article>
+
+            <!-- פאנל שמאלי (6 עמודות): 2 תיבות שאלות גלויות מיד (1. הבנת הנקרא, 2. מתמטיקה מהסיפור) -->
+            <div class="lg:col-span-6 space-y-5">
+                
+                <!-- תיבה 1 (מסגרת כחולה): שאלת הבנת הנקרא -->
+                <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-lg border-4 border-blue-300 space-y-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="bg-blue-100 text-blue-900 font-display font-extrabold text-sm px-3.5 py-1 rounded-full">
+                            📖 שאלה 1: הבנת הנקרא
+                        </span>
+                        <button onclick="speakStoryQuestion(0)"
+                            class="btn-3d bg-blue-500 hover:bg-blue-600 text-white font-display font-bold text-xs sm:text-sm px-3.5 py-1.5 rounded-xl flex items-center gap-1.5">
+                            <span>🔊</span>
+                            <span>הקרא שאלה</span>
+                        </button>
+                    </div>
+
+                    <h4 id="sq0-text" class="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug">
+                        <!-- שאלה 1 -->
+                    </h4>
+
+                    <div id="sq0-options" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <!-- אפשרויות שאלה 1 -->
+                    </div>
+
+                    <div id="sq0-feedback" class="hidden rounded-2xl p-3.5 border-2 text-sm sm:text-base font-bold animate-pop"></div>
+                </div>
+
+                <!-- תיבה 2 (מסגרת ירוקה): שאלת מתמטיקה מתוך הסיפור -->
+                <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-lg border-4 border-emerald-400 space-y-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="bg-emerald-100 text-emerald-900 font-display font-extrabold text-sm px-3.5 py-1 rounded-full">
+                            🧮 שאלה 2: מתמטיקה מתוך הסיפור
+                        </span>
+                        <button onclick="speakStoryQuestion(1)"
+                            class="btn-3d bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold text-xs sm:text-sm px-3.5 py-1.5 rounded-xl flex items-center gap-1.5">
+                            <span>🔊</span>
+                            <span>הקרא שאלה</span>
+                        </button>
+                    </div>
+
+                    <h4 id="sq1-text" class="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug">
+                        <!-- שאלה 2 -->
+                    </h4>
+
+                    <!-- המחשה מתמטית מהסיפור -->
+                    <div id="sq1-visual" class="bg-emerald-50 border-2 border-emerald-200 rounded-xl p-3 text-center font-display font-extrabold text-lg sm:text-xl text-emerald-950" dir="auto"></div>
+
+                    <div id="sq1-options" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <!-- אפשרויות שאלה 2 -->
+                    </div>
+
+                    <div id="sq1-feedback" class="hidden rounded-2xl p-3.5 border-2 text-sm sm:text-base font-bold animate-pop"></div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- =================================================================
+         מסך 4: ההישגים שלי (זהב)
+         ================================================================= -->
+    <section id="view-achievements" class="hidden max-w-4xl mx-auto px-4 py-8 space-y-6 animate-pop">
+        <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-xl border-4 border-amber-300 text-center space-y-6">
+            <div class="text-6xl">🏆⭐🎖️</div>
+            <div class="space-y-2">
+                <div class="inline-block bg-amber-100 border-2 border-amber-400 text-amber-950 font-display font-black text-base sm:text-lg px-5 py-1.5 rounded-full">
+                    📜 תעודת הצטיינות עבור: מיילי שפיר
+                </div>
+                <h2 class="text-3xl sm:text-4xl font-black text-slate-900">לוח ההישגים של <span id="ach-char-name" class="text-amber-600">מיילי שפיר</span></h2>
+                <p class="text-slate-600 text-base sm:text-lg font-semibold">כל תרגיל מתמטי וכל סיפור שתשלימי מוסיפים לך כוכבים ומדליות הצטיינות!</p>
+            </div>
+
+            <!-- 3 מדדים מרכזיים -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-amber-50 border-2 border-amber-300 rounded-3xl p-5">
+                    <div class="text-4xl mb-1">⭐</div>
+                    <div id="ach-stars" class="font-display font-black text-4xl text-amber-700">0</div>
+                    <div class="font-bold text-amber-950 mt-1">סך הכל כוכבים</div>
+                </div>
+                <div class="bg-emerald-50 border-2 border-emerald-300 rounded-3xl p-5">
+                    <div class="text-4xl mb-1">🧮</div>
+                    <div id="ach-math" class="font-display font-black text-4xl text-emerald-700">0</div>
+                    <div class="font-bold text-emerald-950 mt-1">תרגילי מתמטיקה נפתרו</div>
+                </div>
+                <div class="bg-blue-50 border-2 border-blue-300 rounded-3xl p-5">
+                    <div class="text-4xl mb-1">📖</div>
+                    <div id="ach-stories" class="font-display font-black text-4xl text-blue-700">0 / 3</div>
+                    <div class="font-bold text-blue-950 mt-1">סיפורים הושלמו בכיתה</div>
+                </div>
+            </div>
+
+            <!-- מדליות -->
+            <div class="bg-slate-50 border-2 border-slate-200 rounded-3xl p-5 text-right">
+                <h3 class="font-display font-extrabold text-lg text-slate-800 mb-3">🎖️ המדליות שלכם:</h3>
+                <div id="badges-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <!-- ירונדר דינמית -->
+                </div>
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-3 pt-2">
+                <button onclick="switchMode('math')" class="btn-3d bg-emerald-600 text-white font-display font-bold px-6 py-3 rounded-2xl">
+                    🧮 המשך לתרגול מתמטיקה
+                </button>
+                <button onclick="switchMode('stories')" class="btn-3d bg-blue-600 text-white font-display font-bold px-6 py-3 rounded-2xl">
+                    📖 המשך לסיפורים והקראה
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- =================================================================
+         לוגיקת המשחק, מחולל תרגילים, הקראה קולית ובנק תוכן לכיתות א'-ו'
+         ================================================================= -->
+    <script>
+        /* =============================================================
+           1. מנוע צלילים עדינים (Web Audio API)
+           ============================================================= */
+        const SoundFX = {
+            ctx: null,
+            muted: false,
+            play(freq, type, dur, delay = 0, vol = 0.14) {
+                if (this.muted) return;
+                try {
+                    if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                    if (this.ctx.state === 'suspended') this.ctx.resume();
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime + delay);
+                    gain.gain.setValueAtTime(vol, this.ctx.currentTime + delay);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + delay + dur);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(this.ctx.currentTime + delay);
+                    osc.stop(this.ctx.currentTime + delay + dur);
+                } catch (e) {}
+            },
+            click() { this.play(520, 'sine', 0.07, 0, 0.1); },
+            win() {
+                this.play(523.25, 'triangle', 0.12, 0, 0.16);
+                this.play(659.25, 'triangle', 0.12, 0.09, 0.16);
+                this.play(783.99, 'triangle', 0.22, 0.18, 0.18);
+            },
+            err() {
+                this.play(250, 'sawtooth', 0.15, 0, 0.1);
+                this.play(200, 'sawtooth', 0.2, 0.12, 0.1);
+            }
+        };
+
+        function toggleMute() {
+            SoundFX.muted = !SoundFX.muted;
+            if (SoundFX.muted) SpeechEngine.stop();
+            document.getElementById('btn-mute').textContent = SoundFX.muted ? '🔇' : '🔊';
+        }
+
+        /* =============================================================
+           2. מנוע הקראה קולית חכם בעברית (Web Speech API)
+           ============================================================= */
+        const SpeechEngine = {
+            speakingType: null, // 'story' | 'other' | null
+            slowMode: false,
+
+            cleanHebrewForSpeech(text) {
+                return text
+                    .replace(/[\u0591-\u05C7]/g, '') // ניקוי ניקוד למניעת עיוותי הגייה במנוע הקול
+                    .replace(/\?/g, ' כמה זה ')
+                    .replace(/___/g, ' המספר החסר ')
+                    .replace(/÷/g, ' לחלק ל ')
+                    .replace(/×/g, ' כפול ')
+                    .replace(/\+/g, ' ועוד ')
+                    .replace(/=/g, ' שווה ')
+                    .replace(/%/g, ' אחוז ')
+                    .replace(/מ״ר/g, 'מטרים רבועים')
+                    .replace(/סמ״ק/g, 'סנטימטרים מעוקבים')
+                    .replace(/ס״מ/g, 'סנטימטרים')
+                    .replace(/ק״מ/g, 'קילומטרים')
+                    .replace(/קמ״ש/g, 'קילומטרים לשעה')
+                    .replace(/ק״ג/g, 'קילוגרם')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+            },
+
+            stop() {
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                }
+                this.speakingType = null;
+                this.updateStoryButtonUI(false);
+            },
+
+            speak(text, type = 'other') {
+                if (!('speechSynthesis' in window)) return;
+                if (type === 'story' && this.speakingType === 'story') {
+                    this.stop();
+                    return;
+                }
+                this.stop();
+
+                const utter = new SpeechSynthesisUtterance(this.cleanHebrewForSpeech(text));
+                utter.lang = 'he-IL';
+                const baseRate = state.grade <= 2 ? 0.85 : 0.95;
+                utter.rate = this.slowMode ? 0.72 : baseRate;
+                utter.pitch = 1.04;
+
+                const voices = window.speechSynthesis.getVoices();
+                const heVoice = voices.find(v => v.lang && v.lang.toLowerCase().includes('he'));
+                if (heVoice) utter.voice = heVoice;
+
+                utter.onstart = () => {
+                    this.speakingType = type;
+                    if (type === 'story') this.updateStoryButtonUI(true);
+                };
+                utter.onend = () => {
+                    this.speakingType = null;
+                    this.updateStoryButtonUI(false);
+                };
+                utter.onerror = () => {
+                    this.speakingType = null;
+                    this.updateStoryButtonUI(false);
+                };
+
+                window.speechSynthesis.speak(utter);
+            },
+
+            updateStoryButtonUI(isReading) {
+                const btn = document.getElementById('btn-read-story-main');
+                const icon = document.getElementById('story-speak-icon');
+                const label = document.getElementById('story-speak-label');
+                const wave = document.getElementById('story-wave');
+                if (!btn) return;
+                if (isReading) {
+                    btn.className = 'btn-3d bg-rose-600 hover:bg-rose-700 text-white font-display font-extrabold text-base sm:text-lg px-5 py-2.5 rounded-xl flex items-center gap-2.5';
+                    icon.textContent = '⏹️';
+                    label.textContent = 'עצור הקראה';
+                    wave.classList.remove('hidden');
+                } else {
+                    btn.className = 'btn-3d bg-blue-600 hover:bg-blue-700 text-white font-display font-extrabold text-base sm:text-lg px-5 py-2.5 rounded-xl flex items-center gap-2.5';
+                    icon.textContent = '🔊';
+                    label.textContent = 'הקרא לי את הסיפור';
+                    wave.classList.add('hidden');
+                }
+            }
+        };
+
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+        }
+
+        function toggleSpeechSpeed() {
+            SoundFX.click();
+            SpeechEngine.slowMode = !SpeechEngine.slowMode;
+            document.getElementById('speech-speed-label').textContent = SpeechEngine.slowMode ? 'קצב: איטי' : 'קצב: רגיל';
+            if (SpeechEngine.speakingType === 'story') {
+                SpeechEngine.stop();
+                toggleStorySpeech();
+            }
+        }
+
+        /* =============================================================
+           3. נתוני דמויות ותוכן פדגוגי מלא (כיתות א' עד ו')
+           ============================================================= */
+        const CHARACTERS = [
+            { id: 'boy', name: 'הילד ההרפתקן', emoji: '👦' },
+            { id: 'girl', name: 'הילדה החוקרת', emoji: '👧' },
+            { id: 'robot', name: 'הרובוט החכם', emoji: '🤖' },
+            { id: 'owl', name: 'הינשוף המלומד', emoji: '🦉' },
+            { id: 'fox', name: 'השועל הזריז', emoji: '🦊' }
+        ];
+
+        const CURRICULUM = {
+            1: {
+                gradeName: 'כיתה א׳',
+                worldName: 'עמק הספירה והמספרים',
+                emoji: '🐸',
+                mathSummary: 'ספירה ומנייה, חיבור וחיסור עד 20, השלמה ל-10, זוגי ואי-זוגי',
+                readingSummary: 'סיפורים קצרים ומנוקדים עם פונט גדול והקראה איטית וברורה',
+                storyFont: 'text-xl sm:text-2xl leading-loose',
+                challenges: [
+                    {
+                        q: 'לְגִיל יֵשׁ 6 תַּפּוּחִים אֲדֻמִּים וְעוֹד 4 תַּפּוּחִים יְרֻקִּים. כַּמָּה תַּפּוּחִים יֵשׁ לוֹ בְּסַךְ הַכֹּל?',
+                        visual: '🍎🍎🍎🍎🍎🍎  ➕  🍏🍏🍏🍏  =  ❓',
+                        hint: 'סִפְרוּ אֶת כָּל הַתַּפּוּחִים יַחַד. 6 וְעוֹד 4 מַשְׁלִימִים לְעֶשֶׂר!',
+                        options: ['8 תַּפּוּחִים', '10 תַּפּוּחִים', '9 תַּפּוּחִים', '11 תַּפּוּחִים'],
+                        correct: 1,
+                        explanation: 'כָּל הַכָּבוֹד! 6 + 4 = 10 תַּפּוּחִים.'
+                    },
+                    {
+                        q: 'בַּקֵּן הָיוּ 12 בֵּיצִים. 3 בֵּיצִים בָּקְעוּ וְיָצְאוּ מֵהֶן אֶפְרוֹחִים. כַּמָּה בֵּיצִים נִשְׁאֲרוּ?',
+                        visual: '🥚 × 12   ➖   🐣🐣🐣',
+                        hint: 'הַתְחִילוּ מֵ-12 וְסִפְרוּ 3 צְעָדִים אָחוֹרָה: 11, 10, 9.',
+                        options: ['15 בֵּיצִים', '9 בֵּיצִים', '8 בֵּיצִים', '10 בֵּיצִים'],
+                        correct: 1,
+                        explanation: 'מְצֻיָּן! 12 - 3 = 9 בֵּיצִים נִשְׁאֲרוּ בַּקֵּן.'
+                    },
+                    {
+                        q: 'הַשְׁלִימוּ אֶת הַמִּסְפָּר הֶחָסֵר כְּדֵי לְהַגִּיעַ לְ-15:   10 + ___ = 15',
+                        visual: '🖐️🖐️ (10)  ➕  ❓  =  15',
+                        hint: 'כַּמָּה אֶצְבָּעוֹת צָרִיךְ לְהוֹסִיף לְ-10 כְּדֵי לְקַבֵּל 15?',
+                        options: ['4', '5', '6', '10'],
+                        correct: 1,
+                        explanation: 'נָכוֹן מְאוֹד! 10 + 5 = 15.'
+                    },
+                    {
+                        q: 'אֵיזֶה מִסְפָּר הוּא מִסְפָּר זוּגִי (שֶׁאֶפְשָׁר לְחַלֵּק לְזוּגוֹת שָׁוִים)?',
+                        visual: '🧦🧦   🧦🧦   🧦🧦',
+                        hint: 'מִסְפָּרִים זוּגִיִּים הֵם: 2, 4, 6, 8, 10...',
+                        options: ['5', '7', '6', '9'],
+                        correct: 2,
+                        explanation: 'יָפֶה מְאוֹד! 6 הוּא מִסְפָּר זוּגִי כִּי 3 + 3 = 6.'
+                    },
+                    {
+                        q: 'לְמָאיָה יֵשׁ 7 מַדְבֵּקוֹת וּלְרוֹנִי יֵשׁ 7 מַדְבֵּקוֹת. כַּמָּה מַדְבֵּקוֹת יֵשׁ לִשְׁנֵיהֶם יַחַד?',
+                        visual: '⭐ × 7   ➕   ⭐ × 7',
+                        hint: 'תַּרְגִּיל כְּפִילִים: 7 וְעוֹד 7!',
+                        options: ['12', '13', '14', '15'],
+                        correct: 2,
+                        explanation: 'אַלּוּפִים! 7 + 7 = 14 מַדְבֵּקוֹת.'
+                    }
+                ],
+                stories: [
+                    {
+                        title: 'גִּיל הַקִּפּוֹד וְהַפִּטְרִיּוֹת',
+                        icon: '🦔',
+                        text: 'בֹּקֶר אֶחָד יָצָא גִּיל הַקִּפּוֹד לְטַיֵּל בָּעֵמֶק הַיָּרֹק. לְיַד הַנַּחַל הוּא פָּגַשׁ אֶת רוֹנִי הַצְּפַרְדֵּעַ. גִּיל חִפֵּשׂ אֹכֶל וּמָצָא 6 פִּטְרִיּוֹת חוּמוֹת וְעוֹד 4 פִּטְרִיּוֹת צְהֻבּוֹת.',
+                        qReading: {
+                            text: 'אֶת מִי פָּגַשׁ גִּיל הַקִּפּוֹד לְיַד הַנַּחַל?',
+                            options: ['אֶת רוֹנִי הַצְּפַרְדֵּעַ', 'אֶת דָּנִי הַשּׁוּעָל', 'אֶת נוֹעָה הָאַרְנֶבֶת', 'אֶת תּוֹם הַסְּנָאִי'],
+                            correct: 0,
+                            explanation: 'נָכוֹן! לְיַד הַנַּחַל גִּיל פָּגַשׁ אֶת רוֹנִי הַצְּפַרְדֵּעַ.'
+                        },
+                        qMath: {
+                            text: 'כַּמָּה פִּטְרִיּוֹת מָצָא גִּיל בְּסַךְ הַכֹּל? (6 + 4)',
+                            visual: '🍄🍄🍄🍄🍄🍄  ➕  🌼🌼🌼🌼',
+                            options: ['8 פִּטְרִיּוֹת', '10 פִּטְרִיּוֹת', '9 פִּטְרִיּוֹת', '12 פִּטְרִיּוֹת'],
+                            correct: 1,
+                            explanation: 'מְצֻיָּן! 6 פִּטְרִיּוֹת חוּמוֹת וְעוֹד 4 צְהֻבּוֹת = 10 פִּטְרִיּוֹת.'
+                        }
+                    },
+                    {
+                        title: 'הַבַּלוֹנִים שֶׁל נוֹעָה',
+                        icon: '🎈',
+                        text: 'נוֹעָה הָאַרְנֶבֶת חָגְגָה יוֹם הֻלֶּדֶת שָׂמֵחַ. הִיא קִבְּלָה 14 בַּלוֹנִים צִבְעוֹנִיִּים. פִּתְאוֹם נָשְׁבָה רוּחַ חֲזָקָה וְ-3 בַּלוֹנִים עָפוּ לַשָּׁמַיִם הַכְּחֻלִּים.',
+                        qReading: {
+                            text: 'מַדּוּעַ עָפוּ הַבַּלוֹנִים לַשָּׁמַיִם?',
+                            options: ['כִּי נוֹעָה שִׁחְרְרָה אוֹתָם', 'כִּי נָשְׁבָה רוּחַ חֲזָקָה', 'כִּי יָרַד גֶּשֶׁם', 'כִּי הַצִּפּוֹר לָקְחָה אוֹתָם'],
+                            correct: 1,
+                            explanation: 'נָכוֹן! נָשְׁבָה רוּחַ חֲזָקָה שֶׁהֵעִיפָה אֶת הַבַּלוֹנִים.'
+                        },
+                        qMath: {
+                            text: 'כַּמָּה בַּלוֹנִים נִשְׁאֲרוּ לְנוֹעָה? (14 - 3)',
+                            visual: '🎈 × 14   ➖   💨🎈🎈🎈',
+                            options: ['11 בַּלוֹנִים', '17 בַּלוֹנִים', '10 בַּלוֹנִים', '12 בַּלוֹנִים'],
+                            correct: 0,
+                            explanation: 'כָּל הַכָּבוֹד! 14 - 3 = 11 בַּלוֹנִים נִשְׁאֲרוּ בַּמְּסִבָּה.'
+                        }
+                    },
+                    {
+                        title: 'תּוֹם הַסְּנָאִי וְהָאֱגוֹזִים',
+                        icon: '🐿️',
+                        text: 'תּוֹם הַסְּנָאִי אָסַף בַּבֹּקֶר 8 אֱגוֹזִים וּבַצָּהֳרַיִם אָסַף עוֹד 5 אֱגוֹזִים. הוּא שָׂם אֶת כָּל הָאֱגוֹזִים בְּתוֹךְ גֶּזַע עֵץ חָלוּל כְּדֵי שֶׁיִּהְיֶה לוֹ אֹכֶל טָעִים בַּחֹרֶף.',
+                        qReading: {
+                            text: 'הֵיכָן שָׂם תּוֹם הַסְּנָאִי אֶת הָאֱגוֹזִים?',
+                            options: ['מִתַּחַת לָאֶבֶן', 'בְּתוֹךְ גֶּזַע עֵץ חָלוּל', 'בְּתוֹךְ הַנַּחַל', 'בַּסַּל שֶׁל הַקִּפּוֹד'],
+                            correct: 1,
+                            explanation: 'נָכוֹן! תּוֹם הִסְתִּיר אֶת הָאֱגוֹזִים בְּתוֹךְ גֶּזַע עֵץ חָלוּל.'
+                        },
+                        qMath: {
+                            text: 'כַּמָּה אֱגוֹזִים אָסַף תּוֹם בְּסַךְ הַכֹּל? (8 + 5)',
+                            visual: '🌰 × 8   ➕   🌰 × 5',
+                            options: ['12 אֱגוֹזִים', '13 אֱגוֹזִים', '14 אֱגוֹזִים', '11 אֱגוֹזִים'],
+                            correct: 1,
+                            explanation: 'מְצֻיָּן! 8 + 2 = 10, וְעוֹד 3 = 13 אֱגוֹזִים.'
+                        }
+                    }
+                ]
+            },
+
+            2: {
+                gradeName: 'כיתה ב׳',
+                worldName: 'יער החיבור והחיסור',
+                emoji: '🌲',
+                mathSummary: 'חיבור וחיסור עד 100, כפל כחיבור חוזר, חילוק לשניים, שקלים',
+                readingSummary: 'משלים וסיפורי הרפתקאות מנוקדים על חיות היער',
+                storyFont: 'text-lg sm:text-xl leading-loose',
+                challenges: [
+                    {
+                        q: 'בַּחֲנוּת הַסְּפָרִים יֵשׁ 45 סִפְרֵי הַרְפַּתְקָאוֹת וְ-32 סִפְרֵי מַדָּע. כַּמָּה סְפָרִים יֵשׁ בְּסַךְ הַכֹּל?',
+                        visual: '📕 45   ➕   📘 32   =   ❓',
+                        hint: 'חַבְּרוּ עֲשָׂרוֹת (40 + 30 = 70) וַאֲחָדוֹת (5 + 2 = 7).',
+                        options: ['77 סְפָרִים', '67 סְפָרִים', '87 סְפָרִים', '75 סְפָרִים'],
+                        correct: 0,
+                        explanation: 'מְצֻיָּן! 45 + 32 = 77 סְפָרִים.'
+                    },
+                    {
+                        q: 'עַל הָעֵץ יֵשׁ 4 קִנִּים, וּבְכָל קֵן יֵשׁ 5 בֵּיצִים. כַּמָּה בֵּיצִים יֵשׁ בְּסַךְ הַכֹּל? (4 × 5)',
+                        visual: '🪺(5)  +  🪺(5)  +  🪺(5)  +  🪺(5)',
+                        hint: 'חַבְּרוּ 5 + 5 + 5 + 5 (אַרְבַּע פְּעָמִים 5).',
+                        options: ['9 בֵּיצִים', '15 בֵּיצִים', '20 בֵּיצִים', '25 בֵּיצִים'],
+                        correct: 2,
+                        explanation: 'כָּל הַכָּבוֹד! 4 × 5 = 20 בֵּיצִים.'
+                    },
+                    {
+                        q: 'לְגַל יֵשׁ 50 שְׁקָלִים. הוּא קָנָה כַּדּוּר בְּ-32 שְׁקָלִים. כַּמָּה עֹדֶף הוּא יְקַבֵּל?',
+                        visual: '💵 50 ₪   ➖   ⚽ 32 ₪',
+                        hint: 'הַשְׁלִימוּ מִ-32 לְ-40 (8 ₪) וּמִ-40 לְ-50 (10 ₪).',
+                        options: ['22 שְׁקָלִים', '18 שְׁקָלִים', '28 שְׁקָלִים', '12 שְׁקָלִים'],
+                        correct: 1,
+                        explanation: 'יָפֶה מְאוֹד! 50 - 32 = 18 שְׁקָלִים עֹדֶף.'
+                    },
+                    {
+                        q: 'גַּלּוּ אֶת הַחֻקִּיּוּת וְהַשְׁלִימוּ אֶת הַמִּסְפָּר הַבָּא בַּסִּדְרָה:   24, 28, 32, 36, ___',
+                        visual: '24 ➡️ 28 ➡️ 32 ➡️ 36 ➡️ ❓',
+                        hint: 'כָּל מִסְפָּר גָּדֵל בְּ-4 מֵהַמִּסְפָּר שֶׁלְּפָנָיו.',
+                        options: ['38', '40', '42', '39'],
+                        correct: 1,
+                        explanation: 'נָכוֹן! הַדִּלּוּג הוּא בְּ-4, וְלָכֵן 36 + 4 = 40.'
+                    },
+                    {
+                        q: 'חִלְּקוּ 18 תּוּתִים שָׁוֶה בְּשָׁוֶה בֵּין 3 יְלָדִים. כַּמָּה תּוּתִים קִבֵּל כָּל יֶלֶד?',
+                        visual: '🍓 × 18   ➗   👦👧👦',
+                        hint: 'כַּמָּה פְּעָמִים 3 נִכְנָס בְּ-18? (3 × ? = 18)',
+                        options: ['5 תּוּתִים', '6 תּוּתִים', '7 תּוּתִים', '4 תּוּתִים'],
+                        correct: 1,
+                        explanation: 'אַלּוּפִים! 18 ÷ 3 = 6 תּוּתִים לְכָל יֶלֶד.'
+                    }
+                ],
+                stories: [
+                    {
+                        title: 'סוֹדוֹת עֵץ הָאַלּוֹן הָעַתִּיק',
+                        icon: '🌳',
+                        text: 'בְּלֵב הַיַּעַר צוֹמֵחַ עֵץ אַלּוֹן עַתִּיק. בְּבֹקֶר אָבִיב אֶחָד אָסַף שׁוּשׁ הַסְּנָאִי 35 בַּלּוּטִים. כְּשֶׁרָאָה שֶׁלְּחַבְרוֹ הַיַּנְשׁוּף אֵין אֹכֶל כְּלָל, הֶחְלִיט שׁוּשׁ לָתֵת לוֹ 12 בַּלּוּטִים בְּמַתָּנָה.',
+                        qReading: {
+                            text: 'מַדּוּעַ נָתַן שׁוּשׁ הַסְּנָאִי בַּלּוּטִים לַיַּנְשׁוּף?',
+                            options: ['כִּי הַבַּלּוּטִים הָיוּ כְּבֵדִים מִדַּי', 'כִּי הוּא רָאָה שֶׁלַּיַּנְשׁוּף אֵין אֹכֶל כְּלָל', 'כִּי הַיַּנְשׁוּף קָנָה אוֹתָם', 'כִּי הֵם נָפְלוּ מֵהָעֵץ'],
+                            correct: 1,
+                            explanation: 'נָכוֹן! שׁוּשׁ רָאָה שֶׁלַּיַּנְשׁוּף אֵין אֹכֶל כְּלָל וְחָלַק אִתּוֹ.'
+                        },
+                        qMath: {
+                            text: 'כַּמָּה בַּלּוּטִים נִשְׁאֲרוּ לְשׁוּשׁ הַסְּנָאִי? (35 - 12)',
+                            visual: '35 בַּלּוּטִים  ➖  12 בַּלּוּטִים',
+                            options: ['23 בַּלּוּטִים', '47 בַּלּוּטִים', '27 בַּלּוּטִים', '22 בַּלּוּטִים'],
+                            correct: 0,
+                            explanation: 'מְצֻיָּן! 35 - 12 = 23 בַּלּוּטִים נִשְׁאֲרוּ לוֹ.'
+                        }
+                    },
+                    {
+                        title: 'דּוּכַן הַדְּבַשׁ שֶׁל מָאיָה הַדְּבוֹרָה',
+                        icon: '🐝',
+                        text: 'מָאיָה הַדְּבוֹרָה פָּתְחָה דּוּכָן לִמְכִירַת דְּבַשׁ. בַּבֹּקֶר הִיא הֵכִינָה 46 צִנְצְנוֹת דְּבַשׁ, וּבַצָּהֳרַיִם הֵכִינָה עוֹד 25 צִנְצְנוֹת. כָּל חַיּוֹת הַיַּעַר הִתְלַהֲבוּ מֵהָרֵיחַ הַמָּתוֹק.',
+                        qReading: {
+                            text: 'מָה מָכְרָה מָאיָה הַדְּבוֹרָה בַּדּוּכָן שֶׁלָּהּ?',
+                            options: ['פֵּרוֹת יַעַר', 'צִנְצְנוֹת דְּבַשׁ', 'פִּטְרִיּוֹת טְרִיּוֹת', 'אֱגוֹזֵי לּוּז'],
+                            correct: 1,
+                            explanation: 'נָכוֹן! מָאיָה הֵכִינָה וּמָכְרָה צִנְצְנוֹת דְּבַשׁ.'
+                        },
+                        qMath: {
+                            text: 'כַּמָּה צִנְצְנוֹת דְּבַשׁ הֵכִינָה מָאיָה בְּסַךְ הַכֹּל? (46 + 25)',
+                            visual: '🍯 46  ➕  🍯 25',
+                            options: ['61 צִנְצְנוֹת', '71 צִנְצְנוֹת', '69 צִנְצְנוֹת', '75 צִנְצְנוֹת'],
+                            correct: 1,
+                            explanation: 'אַלּוּפִים! 40 + 20 = 60, וְעוֹד 6 + 5 = 11 ➡️ 71 צִנְצְנוֹת.'
+                        }
+                    },
+                    {
+                        title: 'מֵרוֹץ הַצַּבִּים הַגָּדוֹל',
+                        icon: '🐢',
+                        text: 'שְׁלוֹשָׁה צַבִּים יָצְאוּ לְמֵרוֹץ אָרֹךְ בִּשְׁבִיל הַיַּעַר. כָּל צָב הָלַךְ בְּדִיּוּק 10 מֶטְרִים עַד הַפְסָקַת הַצָּהֳרַיִם. לְאַחַר שֶׁשָּׁתוּ מַיִם קָרִים, הֵם הִמְשִׁיכוּ לְהִתְקַדֵּם יַחַד.',
+                        qReading: {
+                            text: 'מָה עָשׂוּ הַצַּבִּים בְּהַפְסָקַת הַצָּהֳרַיִם?',
+                            options: ['הֵם יָשְׁנוּ עַל הַדֶּשֶׁא', 'הֵם שָׁתוּ מַיִם קָרִים', 'הֵם אָכְלוּ גֶּזֶר', 'הֵם חָזְרוּ הַבַּיְתָה'],
+                            correct: 1,
+                            explanation: 'נָכוֹן! הֵם שָׁתוּ מַיִם קָרִים וְהִמְשִׁיכוּ בַּדֶּרֶךְ.'
+                        },
+                        qMath: {
+                            text: 'כַּמָּה מֶטְרִים הָלְכוּ שְׁלוֹשֶׁת הַצַּבִּים בְּיַחַד עַד הַהַפְסָקָה? (3 × 10)',
+                            visual: '🐢 10 מ׳  +  🐢 10 מ׳  +  🐢 10 מ׳',
+                            options: ['13 מֶטְרִים', '20 מֶטְרִים', '30 מֶטְרִים', '40 מֶטְרִים'],
+                            correct: 2,
+                            explanation: 'כָּל הַכָּבוֹד! 3 × 10 = 30 מֶטְרִים.'
+                        }
+                    }
+                ]
+            },
+
+            3: {
+                gradeName: 'כיתה ג׳',
+                worldName: 'הר הכפל והחילוק',
+                emoji: '⛰️',
+                mathSummary: 'לוח הכפל, חילוק, בעיות דו-שלביות, שברים בסיסיים, היקף מלבן',
+                readingSummary: 'יומני מסע וגילויים של משלחות מחקר בהרים',
+                storyFont: 'text-base sm:text-lg leading-relaxed',
+                challenges: [
+                    {
+                        q: 'למשלחת יש 56 חטיפי אנרגיה, והם מחלקים אותם שווה בשווה בין 8 תרמילים. כמה חטיפים יהיו בכל תרמיל?',
+                        visual: '56  ➗  8  =  ❓',
+                        hint: 'שאלו את עצמכם: 8 כפול כמה שווה 56?',
+                        options: ['6 חטיפים', '7 חטיפים', '8 חטיפים', '9 חטיפים'],
+                        correct: 1,
+                        explanation: 'מדויק! 56 ÷ 8 = 7 (כי 7 × 8 = 56).'
+                    },
+                    {
+                        q: 'חוקר חתך חפיסת שוקולד ל-4 חלקים שווים ואכל חלק אחד. איזה חלק מחפיסת השוקולד נשאר?',
+                        visual: '🍫 [ ⬜ | 🟫 | 🟫 | 🟫 ]',
+                        hint: 'מתוך 4 חלקים נאכל 1, לכן נשארו 3 חלקים מתוך 4.',
+                        options: ['רבע (1/4)', 'חצי (1/2)', 'שלושה רבעים (3/4)', 'שלם (4/4)'],
+                        correct: 2,
+                        explanation: 'מצוין! נשארו 3 חלקים מתוך 4, כלומר שלושה רבעים (3/4).'
+                    },
+                    {
+                        q: 'משטח הנחיתה של המסוק הוא מלבן שאורכו 8 מטרים ורוחבו 5 מטרים. מהו היקף המשטח?',
+                        visual: '📐 מלבן: אורך 8 מ׳, רוחב 5 מ׳',
+                        hint: 'היקף מלבן הוא סכום כל 4 הצלעות: 8 + 5 + 8 + 5.',
+                        options: ['13 מטרים', '40 מטרים', '26 מטרים', '21 מטרים'],
+                        correct: 2,
+                        explanation: 'כל הכבוד! 8 + 5 + 8 + 5 = 26 מטרים.'
+                    },
+                    {
+                        q: 'פתרו את התרגיל הדו-שלבי (סדר פעולות חשבון):   5 + 6 × 4 = ?',
+                        visual: '5  ➕  (6 × 4)  =  ❓',
+                        hint: 'קודם פותרים את הכפל (6 × 4 = 24), ורק אחר כך מחברים 5.',
+                        options: ['44', '29', '25', '34'],
+                        correct: 1,
+                        explanation: 'מעולה! קודם כפל: 6 × 4 = 24, ואז חיבור: 5 + 24 = 29.'
+                    },
+                    {
+                        q: 'בספרייה 7 מדפים, ובכל מדף 9 ספרים. הוסיפו עוד 7 ספרים חדשים. כמה ספרים יש כעת?',
+                        visual: '(7 × 9)  ➕  7  =  ❓',
+                        hint: '7 × 9 = 63, ועוד 7 שווה 70 (שזה כמו 8 × 9 - 2).',
+                        options: ['63 ספרים', '70 ספרים', '72 ספרים', '68 ספרים'],
+                        correct: 1,
+                        explanation: 'אלופים! 7 × 9 = 63, ועוד 7 = 70 ספרים.'
+                    }
+                ],
+                stories: [
+                    {
+                        title: 'יומנו של חוקר ההרים',
+                        icon: '⛺',
+                        text: 'משלחת חוקרים יצאה לחקור מערות נטיפים בהר הגבוה. במחנה הבסיס הקימו החוקרים 6 אוהלים, ובכל אוהל ישנו 4 חוקרים. לפנות ערב הגיעו במסוק עוד 3 חוקרים מומחים לגיאולוגיה כדי להצטרף למחקר הלילי, מכיוון שבלילה קל יותר לראות את נצנוץ המינרלים שעל קירות המערה.',
+                        qReading: {
+                            text: 'מדוע יצאו החוקרים לחקור את המערה דווקא בלילה?',
+                            options: ['כי ביום חם מדי בהר', 'כי בלילה קל יותר לראות את נצנוץ המינרלים', 'כי המסוק נוחת רק בלילה', 'כי העטלפים ישנים בלילה'],
+                            correct: 1,
+                            explanation: 'נכון! בלילה קל יותר לראות את נצנוץ המינרלים שעל קירות המערה.'
+                        },
+                        qMath: {
+                            text: 'כמה חוקרים היו במחנה בסך הכל לאחר הגעת המסוק? (6 × 4 + 3)',
+                            visual: '⛺ × 6 (4 בכל אוהל)  ➕  🚁 3 חוקרים',
+                            options: ['24 חוקרים', '27 חוקרים', '13 חוקרים', '21 חוקרים'],
+                            correct: 1,
+                            explanation: 'מעולה! 6 × 4 = 24 באוהלים + 3 מהמסוק = 27 חוקרים.'
+                        }
+                    },
+                    {
+                        title: 'גשר החבלים העתיק',
+                        icon: '🌉',
+                        text: 'בדרכם לפסגה הגיעו המטפסים לתהום עמוקה שמעליה מתוח גשר חבלים באורך 36 מטרים. הגשר מחוזק בקורות עץ במרחקים שווים. המדריך בדק את תקינות הקורות וגילה שכל 4 מטרים יש קורת עץ רחבה וחזקה שמבטיחה מעבר בטוח.',
+                        qReading: {
+                            text: 'מה תפקידן של קורות העץ הרחבות שעל הגשר?',
+                            options: ['לקשט את הגשר', 'להבטיח מעבר בטוח מעל התהום', 'למדוד את גובה ההר', 'לעצור את הרוח'],
+                            correct: 1,
+                            explanation: 'נכון! קורות העץ הרחבות והחזקות מבטיחות מעבר בטוח.'
+                        },
+                        qMath: {
+                            text: 'כמה מרווחים של 4 מטרים יש לאורך גשר של 36 מטרים? (36 ÷ 4)',
+                            visual: '📏 36 מ׳  ➗  4 מ׳',
+                            options: ['8', '9', '7', '10'],
+                            correct: 1,
+                            explanation: 'כל הכבוד! 36 ÷ 4 = 9 מרווחים.'
+                        }
+                    },
+                    {
+                        title: 'מערת הבדולח',
+                        icon: '💎',
+                        text: 'בתוך מערת הבדולח מצאו הילדים 9 תיבות אבן קטנות. בכל תיבה נחו 7 אבני קריסטל זוהרות בצבע סגול. המדענית הראשית ביקשה לקחת 13 אבנים למעבדה לבדיקה, ואת כל השאר להשאיר במערה כדי לשמור על הטבע.',
+                        qReading: {
+                            text: 'מדוע השאירו החוקרים את רוב אבני הקריסטל במערה?',
+                            options: ['כי הן היו כבדות מדי', 'כדי לשמור על הטבע', 'כי הן איבדו את הזוהר שלהן', 'כי לא היה מקום בתיק'],
+                            correct: 1,
+                            explanation: 'נכון! הם השאירו אותן כדי לשמור על הטבע.'
+                        },
+                        qMath: {
+                            text: 'כמה אבני קריסטל נשארו במערה? (9 × 7 - 13)',
+                            visual: '(9 × 7)  ➖  13  =  ❓',
+                            options: ['63 אבנים', '50 אבנים', '53 אבנים', '49 אבנים'],
+                            correct: 1,
+                            explanation: 'אלופים! 9 × 7 = 63 אבנים בסך הכל, פחות 13 = 50 אבנים.'
+                        }
+                    }
+                ]
+            },
+
+            4: {
+                gradeName: 'כיתה ד׳',
+                worldName: 'נהר השברים והגיאומטריה',
+                emoji: '🚣',
+                mathSummary: 'שברים פשוטים, מספרים מעורבים, מרובעים, שטחים, מספרים גדולים',
+                readingSummary: 'סיפורי מסע, ניווט וטבע לאורך הנהר הגדול',
+                storyFont: 'text-base sm:text-lg leading-relaxed',
+                challenges: [
+                    {
+                        q: 'בסירה יש 2 בקבוקים מלאים ועוד 3/4 בקבוק מים מתוקים (2 ושלושה רבעים). לכמה רבעים (1/4) זה שווה בסך הכל?',
+                        visual: '🧴 (4/4)  +  🧴 (4/4)  +  🫗 (3/4)',
+                        hint: 'בכל שלם יש 4 רבעים. ב-2 שלמים יש 8 רבעים, ועוד 3 רבעים...',
+                        options: ['7/4', '9/4', '11/4', '8/4'],
+                        correct: 2,
+                        explanation: 'כל הכבוד! 2 × 4 + 3 = 11, ולכן 2 ו-3/4 שווה ל-11/4.'
+                    },
+                    {
+                        q: 'איזה מרובע מתאפיין בכך שכל 4 צלעותיו שוות באורכן, אך זוויותיו אינן חייבות להיות ישרות (90 מעלות)?',
+                        visual: '💎 צורה בעלת 4 צלעות שוות',
+                        hint: 'חשבו על צורה סימטרית שכל צלעותיה שוות כמו יהלום.',
+                        options: ['מלבן', 'מעוין', 'טרפז', 'משולש'],
+                        correct: 1,
+                        explanation: 'נכון! במעוין כל 4 הצלעות שוות באורכן.'
+                    },
+                    {
+                        q: 'איזה מבין השברים הבאים הוא הגדול ביותר?',
+                        visual: '⚖️  1/2   |   3/4   |   2/8   |   1/4',
+                        hint: 'חצי (1/2) שווה ל-2/4. מה גדול יותר מ-2/4?',
+                        options: ['1/2', '3/4', '2/8', '1/4'],
+                        correct: 1,
+                        explanation: 'מעולה! 3/4 (שלושה רבעים) גדול מחצי (2/4).'
+                    },
+                    {
+                        q: 'שטח של ריבוע הוא 36 מ״ר. מהו אורך כל צלע של הריבוע?',
+                        visual: '🟦 שטח ריבוע = צלע × צלע = 36',
+                        hint: 'איזה מספר כפול עצמו נותן 36?',
+                        options: ['9 מטרים', '6 מטרים', '18 מטרים', '4 מטרים'],
+                        correct: 1,
+                        explanation: 'נכון מאוד! 6 × 6 = 36, לכן אורך הצלע הוא 6 מטרים.'
+                    },
+                    {
+                        q: 'השלימו את הסכום:  3,450 + 1,550 = ?',
+                        visual: '3,450  ➕  1,550  =  ❓',
+                        hint: '450 + 550 = 1,000, ועוד 3,000 + 1,000.',
+                        options: ['4,900', '5,000', '5,100', '4,000'],
+                        correct: 1,
+                        explanation: 'אלופים! 3,450 + 1,550 = 5,000.'
+                    }
+                ],
+                stories: [
+                    {
+                        title: 'ההרפתקה בנהר הזורם',
+                        icon: '⛵',
+                        text: 'צוות הסירה הפליג במורד הנהר הגדול אל עבר אי האוצרות. הקפטן הזהיר את המלחים מפני סלעים חדים המסתתרים מתחת לפני המים ליד העיקול. בהפסקת הצהריים חילק הטבח כיכר לחם עגולה ל-8 פרוסות שוות. הקפטן אכל 2/8 מהכיכר והמלח הראשי אכל 3/8 מהכיכר.',
+                        qReading: {
+                            text: 'מפני איזו סכנה הזהיר הקפטן את המלחים?',
+                            options: ['מפני מפל מים גבוה', 'מפני סלעים חדים מתחת לפני המים', 'מפני סערת ברקים', 'מפני שודדי ים'],
+                            correct: 1,
+                            explanation: 'מדויק! הקפטן הזהיר מפני סלעים חדים מתחת לפני המים.'
+                        },
+                        qMath: {
+                            text: 'איזה חלק מכיכר הלחם נשאר לאחר שהקפטן (2/8) והמלח (3/8) אכלו?',
+                            visual: '🍞 8/8  ➖  (2/8 + 3/8)',
+                            options: ['5/8', '3/8', '2/8', '4/8'],
+                            correct: 1,
+                            explanation: 'מצוין! 2/8 + 3/8 = 5/8 נאכלו, ולכן נשארו 3/8 מכיכר הלחם.'
+                        }
+                    },
+                    {
+                        title: 'בניית הרפסודה החדשה',
+                        icon: '🪵',
+                        text: 'כדי לחצות יובל רדוד של הנהר, בנו הסיירים רפסודה מלבנית מקורות עץ במבוק קלות משקל, שכן הבמבוק צף היטב על פני המים. אורך הרפסודה שבנו היה 6 מטרים ורוחבה היה 4 מטרים.',
+                        qReading: {
+                            text: 'מדוע בחרו הסיירים לבנות את הרפסודה דווקא מעץ במבוק?',
+                            options: ['כי הוא יפה וירוק', 'כי הוא קל משקל וצף היטב על המים', 'כי לא היו עצים אחרים', 'כי קל לחתוך אותו'],
+                            correct: 1,
+                            explanation: 'נכון! הבמבוק קל משקל וצף היטב על פני המים.'
+                        },
+                        qMath: {
+                            text: 'מהו השטח של הרפסודה המלבנית? (אורך 6 מ׳, רוחב 4 מ׳)',
+                            visual: '📐 שטח מלבן = אורך × רוחב (6 × 4)',
+                            options: ['20 מ״ר', '24 מ״ר', '10 מ״ר', '28 מ״ר'],
+                            correct: 1,
+                            explanation: 'מעולה! 6 × 4 = 24 מטרים רבועים (מ״ר).'
+                        }
+                    },
+                    {
+                        title: 'מפת האוצר העתיקה',
+                        icon: '🗺️',
+                        text: 'בתוך בקבוק זכוכית שצף בנהר מצאה החוקרת מפת קלף עתיקה. על המפה נכתב כי המרחק מהמזח אל מערת האוצר הוא 1,250 מטרים. הצוות כבר הספיק לצעוד 750 מטרים לאורך הגדה הצפונית של הנהר.',
+                        qReading: {
+                            text: 'היכן נמצאה מפת הקלף העתיקה?',
+                            options: ['בתוך תיבת עץ', 'בתוך בקבוק זכוכית שצף בנהר', 'מתחת לסלע גדול', 'בתוך הסירה'],
+                            correct: 1,
+                            explanation: 'נכון! המפה נמצאה בתוך בקבוק זכוכית שצף בנהר.'
+                        },
+                        qMath: {
+                            text: 'כמה מטרים נותרו לצוות לצעוד כדי להגיע למערת האוצר? (1,250 - 750)',
+                            visual: '🗺️ 1,250 מ׳  ➖  🚶 750 מ׳',
+                            options: ['400 מטרים', '500 מטרים', '600 מטרים', '450 מטרים'],
+                            correct: 1,
+                            explanation: 'כל הכבוד! 1,250 - 750 = 500 מטרים.'
+                        }
+                    }
+                ]
+            },
+
+            5: {
+                gradeName: 'כיתה ה׳',
+                worldName: 'ארץ האחוזים והשטחים',
+                emoji: '🏰',
+                mathSummary: 'אחוזים, שברים עשרוניים, שטח משולש, נפח תיבה, בעיות תנועה',
+                readingSummary: 'סיפורי בלשים ופענוח תעלומות בטירה העתיקה',
+                storyFont: 'text-base sm:text-lg leading-relaxed',
+                challenges: [
+                    {
+                        q: 'מעל שער הטירה יש גמלון בצורת משולש שאורך בסיסו 10 מטרים וגובהו 6 מטרים. מהו שטח המשולש?',
+                        visual: '🔺 שטח משולש = (בסיס × גובה) ÷ 2',
+                        hint: 'כפלו את הבסיס בגובה (10 × 6) וחלקו ב-2.',
+                        options: ['60 מ״ר', '30 מ״ר', '16 מ״ר', '32 מ״ר'],
+                        correct: 1,
+                        explanation: 'כל הכבוד! (10 × 6) ÷ 2 = 30 מ״ר.'
+                    },
+                    {
+                        q: 'תיבת אוצר בצורת תיבה שאורכה 50 ס״מ, רוחבה 20 ס״מ וגובהה 10 ס״מ. מהו נפח התיבה בסמ״ק?',
+                        visual: '📦 נפח תיבה = אורך × רוחב × גובה',
+                        hint: 'כפלו 50 × 20 = 1,000, ואז כפלו ב-10.',
+                        options: ['80 סמ״ק', '1,000 סמ״ק', '10,000 סמ״ק', '5,000 סמ״ק'],
+                        correct: 2,
+                        explanation: 'מצוין! 50 × 20 × 10 = 10,000 סמ״ק.'
+                    },
+                    {
+                        q: 'גלימת אבירים עולה 150 שקלים. לכבוד החג יש הנחה של 20%. כמה שקלים הנחה נקבל?',
+                        visual: '🧥 150 ₪  |  הנחה: 20%',
+                        hint: '10% מתוך 150 הם 15 שקלים. כמה יהיו 20%?',
+                        options: ['20 שקלים', '30 שקלים', '15 שקלים', '45 שקלים'],
+                        correct: 1,
+                        explanation: 'נכון! 10% מ-150 הם 15, לכן 20% הם 30 שקלים הנחה.'
+                    },
+                    {
+                        q: 'איזה שבר עשרוני שווה לשבר הפשוט 3/4 (שלושה רבעים)?',
+                        visual: '3/4  =  ❓',
+                        hint: 'רבע (1/4) הוא 0.25. כפלו 0.25 פי 3.',
+                        options: ['0.34', '0.75', '0.25', '0.5'],
+                        correct: 1,
+                        explanation: 'מעולה! 3/4 = 75/100 = 0.75.'
+                    },
+                    {
+                        q: 'ממוצע הציונים של דני ב-3 מבחנים הוא 90. אם בשני המבחנים הראשונים קיבל 85 ו-95, מה קיבל במבחן השלישי?',
+                        visual: '📊 (85 + 95 + ❓) ÷ 3 = 90',
+                        hint: 'סכום 3 המבחנים חייב להיות 90 × 3 = 270.',
+                        options: ['85', '90', '95', '100'],
+                        correct: 1,
+                        explanation: 'אלופים! 85 + 95 = 180, וכדי להגיע ל-270 חסר בדיוק 90.'
+                    }
+                ],
+                stories: [
+                    {
+                        title: 'תעלומת הטירה האבודה',
+                        icon: '🔍',
+                        text: 'הבלשית הצעירה חקרה את היעלמותו של הכתר המלכותי בטירה העתיקה. בספריית הטירה היו 200 ספרים עתיקים, ו-25% מהם עסקו באסטרונומיה ובכוכבים. בתוך הספר הירוק הכבד מצאה הבלשית פתק סודי ועליו ציור של מפתח וכיתוב: "הכתר מוסתר מאחורי השעון הגדול".',
+                        qReading: {
+                            text: 'מה גילתה הבלשית בתוך הספר הירוק הכבד?',
+                            options: ['מפתח זהב אמיתי', 'פתק סודי עם ציור מפתח והוראה היכן הכתר מוסתר', 'מפת דרכים לעיר', 'שעון כיס עתיק'],
+                            correct: 1,
+                            explanation: 'מדויק! היא מצאה פתק סודי שגילה שהכתר מוסתר מאחורי השעון הגדול.'
+                        },
+                        qMath: {
+                            text: 'כמה ספרים בספרייה עסקו באסטרונומיה וכוכבים? (25% מתוך 200)',
+                            visual: '📚 200 ספרים  ×  25% (רבע)',
+                            options: ['25 ספרים', '50 ספרים', '40 ספרים', '75 ספרים'],
+                            correct: 1,
+                            explanation: 'מצוין! 25% הם רבע (1/4), ורבע מתוך 200 הוא 50 ספרים.'
+                        }
+                    },
+                    {
+                        title: 'כספת המטבעות הסודית',
+                        icon: '🪙',
+                        text: 'במרתף הטירה גילו החוקרים תיבת ברזל ובה מטבעות זהב עתיקים. כל מטבע זהב שקל בדיוק 0.25 ק״ג (רבע קילוגרם). על מכסה התיבה נחרטה אזהרה: "המנגנון ייפתח רק אם יונחו על כף המאזניים 12 מטבעות בדיוק, אחרת הדלת תינעל".',
+                        qReading: {
+                            text: 'מה יקרה אם יניחו על כף המאזניים מספר שונה מ-12 מטבעות?',
+                            options: ['התיבה תתמלא במים', 'הדלת תינעל', 'המטבעות ייעלמו', 'אזעקה תפעל'],
+                            correct: 1,
+                            explanation: 'נכון! אם לא יונחו 12 מטבעות בדיוק, הדלת תינעל.'
+                        },
+                        qMath: {
+                            text: 'מה יהיה המשקל הכולל של 12 מטבעות הזהב שעל המאזניים? (12 × 0.25)',
+                            visual: '🪙 0.25 ק״ג  ×  12 מטבעות',
+                            options: ['2.5 ק״ג', '3 ק״ג', '4 ק״ג', '3.5 ק״ג'],
+                            correct: 1,
+                            explanation: 'מעולה! 12 × 0.25 = 3 ק״ג בדיוק.'
+                        }
+                    },
+                    {
+                        title: 'מרוץ השליחים המלכותי',
+                        icon: '🐎',
+                        text: 'שליח הטירה רכב על סוסו כדי להעביר איגרת חשובה למלך. המרחק בין הטירה לארמון המלך הוא 120 ק״מ. השליח רכב במהירות קבועה של 40 קמ״ש, ועצר פעם אחת בלבד למשך 15 דקות כדי להשקות את הסוס ליד הבאר.',
+                        qReading: {
+                            text: 'מדוע עצר השליח ליד הבאר במהלך הרכיבה?',
+                            options: ['כדי לקרוא את האיגרת', 'כדי להשקות את הסוס', 'כדי להחליף סוס', 'כדי לישון'],
+                            correct: 1,
+                            explanation: 'נכון! הוא עצר כדי להשקות את הסוס.'
+                        },
+                        qMath: {
+                            text: 'כמה שעות רכיבה נטו נדרשו לשליח כדי לעבור 120 ק״מ במהירות 40 קמ״ש?',
+                            visual: '🐎 מרחק 120 ק״מ  ➗  מהירות 40 קמ״ש',
+                            options: ['2 שעות', '3 שעות', '4 שעות', '3.5 שעות'],
+                            correct: 1,
+                            explanation: 'אלופים! זמן = דרך חלקי מהירות: 120 ÷ 40 = 3 שעות.'
+                        }
+                    }
+                ]
+            },
+
+            6: {
+                gradeName: 'כיתה ו׳',
+                worldName: 'מגדל החשיבה והאלגברה',
+                emoji: '🌌',
+                mathSummary: 'משוואות עם נעלם x, יחס ופרופורציה, מספרים מכוונים, קנה מידה, הסתברות',
+                readingSummary: 'קטעי מדע בדיוני, חקר החלל ודילמות טכנולוגיות',
+                storyFont: 'text-base sm:text-lg leading-relaxed',
+                challenges: [
+                    {
+                        q: 'תערובת דלק של חללית מורכבת ממימן וחמצן ביחס של 2:3. אם במיכל יש 14 ליטר מימן, כמה ליטר חמצן נדרשים?',
+                        visual: '⚗️ יחס מימן : חמצן = 2 : 3',
+                        hint: 'כדי להגיע מ-2 ל-14 כפלנו פי 7. כפלו גם את 3 פי 7!',
+                        options: ['15 ליטר', '21 ליטר', '18 ליטר', '28 ליטר'],
+                        correct: 1,
+                        explanation: 'כל הכבוד! מקדם ההרחבה הוא 7, ולכן 3 × 7 = 21 ליטר חמצן.'
+                    },
+                    {
+                        q: 'במפת ניווט, קנה המידה הוא 1:50,000 (1 ס״מ במפה = 500 מטרים במציאות). אם המרחק במפה הוא 6 ס״מ, מהו המרחק האמיתי בקילומטרים?',
+                        visual: '🗺️ 1 ס״מ = 500 מ׳  |  מרחק במפה: 6 ס״מ',
+                        hint: '6 × 500 = 3,000 מטרים. בכל קילומטר יש 1,000 מטרים.',
+                        options: ['3 ק״מ', '30 ק״מ', '300 ק״מ', '6 ק״מ'],
+                        correct: 0,
+                        explanation: 'מצוין! 3,000 מטרים הם בדיוק 3 ק״מ.'
+                    },
+                    {
+                        q: 'פתרו את המשוואה האלגברית:   4(x - 2) = 20',
+                        visual: '🌌  4(x - 2) = 20  ➡️  x = ❓',
+                        hint: 'חלקו את שני האגפים ב-4: תקבלו x - 2 = 5. כעת הוסיפו 2!',
+                        options: ['x = 5', 'x = 7', 'x = 6', 'x = 3'],
+                        correct: 1,
+                        explanation: 'מעולה! x - 2 = 5 ➡️ x = 7.'
+                    },
+                    {
+                        q: 'חשבו את התרגיל במספרים מכוונים:   (-8) + (+15) - (-3) = ?',
+                        visual: '(-8) + 15 + 3 = ❓',
+                        hint: 'חיסור מספר שלילי שקול לחיבור: -(-3) הופך ל- +3.',
+                        options: ['4', '10', '20', '-10'],
+                        correct: 1,
+                        explanation: 'נכון! -8 + 15 = 7, ועוד 3 = 10.'
+                    },
+                    {
+                        q: 'יחס הבנים לבנות בחוג רובוטיקה הוא 3:4. אם יש בחוג 28 תלמידים בסך הכל, כמה בנים יש בחוג?',
+                        visual: '🤖 יחס 3 : 4 (סה״כ 7 יחידות יחס)',
+                        hint: 'חלקו 28 ל-7 יחידות יחס (כל יחידה = 4 תלמידים). הבנים הם 3 יחידות.',
+                        options: ['12 בנים', '16 בנים', '14 בנים', '9 בנים'],
+                        correct: 0,
+                        explanation: 'אלופים! 28 ÷ 7 = 4, ו-3 × 4 = 12 בנים.'
+                    }
+                ],
+                stories: [
+                    {
+                        title: 'משבר החמצן בתחנת החלל',
+                        icon: '🚀',
+                        text: 'במהלך משימת מחקר סביב מאדים, זיהו האסטרונאוטים ירידה בלחץ החמצן במודול המרכזי. החוקרת הראשית טענה כי יש להפעיל מיד את מערכת המיחזור המשנית ולוותר על ניסוי החממה כדי לחסוך באנרגיה, ואכן צעד זה ייצב את המערכת. במחשב הבקרה הופיעה נוסחת האיזון: 3x + 7 = 22 (כאשר x מייצג את מספר מכלי הגיבוי שיש לפתוח).',
+                        qReading: {
+                            text: 'כיצד פתרו האסטרונאוטים את בעיית אספקת החמצן לפי טענת החוקרת הראשית?',
+                            options: ['חזרו מיד לכדור הארץ', 'הפעילו את מערכת המיחזור המשנית וויתרו על ניסוי החממה', 'פתחו את דלתות התחנה', 'כיבו את כל המחשבים'],
+                            correct: 1,
+                            explanation: 'מדויק! הפעלת מערכת המיחזור המשנית וויתור על ניסוי החממה ייצבו את המערכת.'
+                        },
+                        qMath: {
+                            text: 'פתרו את משוואת הבקרה ומצאו את x (מספר מכלי הגיבוי):  3x + 7 = 22',
+                            visual: '🚀  3x + 7 = 22  ➡️  x = ❓',
+                            options: ['x = 4', 'x = 5', 'x = 6', 'x = 7'],
+                            correct: 1,
+                            explanation: 'מעולה! 3x = 22 - 7 = 15 ➡️ x = 5 מכלי גיבוי.'
+                        }
+                    },
+                    {
+                        title: 'טמפרטורות קיצון על הירח',
+                        icon: '🌑',
+                        text: 'גשושית המחקר נחתה בצד המואר של הירח, שם נמדדה טמפרטורה לוהטת של 45+ מעלות צלזיוס. כאשר הגשושית נכנסה אל תוך מכתש מוצל ועמוק שאור השמש אינו מגיע אליו לעולם, צנחה הטמפרטורה ב-65 מעלות בבת אחת.',
+                        qReading: {
+                            text: 'מדוע צנחה הטמפרטורה כאשר הגשושית נכנסה למכתש?',
+                            options: ['כי ירד שלג במכתש', 'כי אור השמש אינו מגיע אל תוך המכתש העמוק', 'כי המנוע של הגשושית כבה', 'כי נשבה רוח קרה'],
+                            correct: 1,
+                            explanation: 'נכון! אור השמש אינו מגיע לתוך המכתש העמוק.'
+                        },
+                        qMath: {
+                            text: 'מהי הטמפרטורה שנמדדה בתוך המכתש המוצל?  (+45) - 65',
+                            visual: '🌡️ +45°C  ➖  65°C  =  ❓',
+                            options: ['-20 מעלות', '+20 מעלות', '-110 מעלות', '-15 מעלות'],
+                            correct: 0,
+                            explanation: 'מצוין! 45 - 65 = -20 מעלות צלזיוס.'
+                        }
+                    },
+                    {
+                        title: 'מעבדת הגבישים במסלול',
+                        icon: '🔬',
+                        text: 'בתנאי חוסר כבידה צומחים גבישים סימטריים ונקיים יותר מאשר על כדור הארץ. המדענים הכניסו למכל הניסוי 4 גבישים כחולים, 5 גבישים ירוקים ו-3 גבישים אדומים. בסיום הניסוי שלפה הזרוע הרובוטית גביש אחד באקראי לבדיקת מיקרוסקופ.',
+                        qReading: {
+                            text: 'מדוע עורכים המדענים את ניסוי הגבישים בחלל?',
+                            options: ['כי אין מקום במעבדה על כדור הארץ', 'כי בתנאי חוסר כבידה הגבישים צומחים סימטריים ונקיים יותר', 'כי הגבישים זוהרים בחושך', 'כי הזרוע הרובוטית עובדת רק בחלל'],
+                            correct: 1,
+                            explanation: 'נכון! בחוסר כבידה הגבישים צומחים סימטריים ונקיים יותר.'
+                        },
+                        qMath: {
+                            text: 'מהי ההסתברות שהזרוע שלפה באקראי גביש אדום? (4 כחולים, 5 ירוקים, 3 אדומים)',
+                            visual: '💎 4 כחולים + 5 ירוקים + 3 אדומים = 12 גבישים',
+                            options: ['3/12 (שהם 1/4)', '3/9', '1/3', '5/12'],
+                            correct: 0,
+                            explanation: 'כל הכבוד! 3 גבישים אדומים מתוך 12 בסך הכל = 3/12 (שהם 1/4).'
+                        }
+                    }
+                ]
+            }
+        };
+
+        /* =============================================================
+           4. מצב המשחק (State)
+           ============================================================= */
+        let state = {
+            char: CHARACTERS[0],
+            grade: 1,
+            mode: 'math',          // 'math' | 'stories' | 'achievements'
+            mathSubMode: 'infinite', // 'infinite' | 'challenges'
+            stars: 0,
+            mathSolved: 0,
+            // מצב תרגול מתמטי אינסופי
+            infExercise: { topic: '', prompt: '', eq: '', speech: '', visual: '', answer: 0, locked: false },
+            // מצב אתגרי מתמטיקה (5 לכיתה)
+            chalIdx: 0,
+            chalSolvedMap: {}, // { "1-0": true }
+            // מצב סיפורים (3 לכיתה)
+            storyIdx: 0,
+            storyProgress: {} // { "1-0": { q0: true, q1: true } }
+        };
+
+        /* =============================================================
+           5. מסך פתיחה (בחירת דמות וכיתה)
+           ============================================================= */
+        function renderStartScreen() {
+            // רינדור דמויות
+            const charContainer = document.getElementById('start-characters');
+            charContainer.innerHTML = CHARACTERS.map(c => {
+                const active = state.char.id === c.id;
+                return `
+                    <button onclick="selectChar('${c.id}')"
+                        class="btn-3d p-3.5 rounded-2xl border-4 flex flex-col items-center gap-1.5 ${
+                            active ? 'bg-amber-50 border-amber-400 scale-105' : 'bg-white border-slate-200 hover:border-slate-300'
+                        }">
+                        <span class="text-4xl">${c.emoji}</span>
+                        <span class="font-display font-bold text-sm sm:text-base text-slate-800">${c.name}</span>
+                        ${active ? '<span class="text-xs font-extrabold bg-amber-300 text-amber-950 px-2 py-0.5 rounded-full">נבחר ✓</span>' : ''}
+                    </button>
+                `;
+            }).join('');
+
+            // רינדור 6 כיתות
+            const gradesContainer = document.getElementById('start-grades');
+            gradesContainer.innerHTML = [1, 2, 3, 4, 5, 6].map(g => {
+                const info = CURRICULUM[g];
+                const active = state.grade === g;
+                return `
+                    <button onclick="selectGrade(${g})"
+                        class="btn-3d p-3.5 rounded-2xl border-4 flex flex-col items-center gap-1 ${
+                            active
+                                ? 'bg-slate-800 text-white border-amber-400 scale-105'
+                                : 'bg-slate-50 text-slate-800 border-slate-200 hover:bg-white'
+                        }">
+                        <span class="text-2xl">${info.emoji}</span>
+                        <span class="font-display font-black text-lg sm:text-xl">${info.gradeName}</span>
+                    </button>
+                `;
+            }).join('');
+
+            // עדכון תצוגה מקדימה לכיתה הנבחרת
+            const cur = CURRICULUM[state.grade];
+            document.getElementById('preview-emoji').textContent = cur.emoji;
+            document.getElementById('preview-title').textContent = `${cur.gradeName} — ${cur.worldName}`;
+            document.getElementById('preview-math').textContent = cur.mathSummary;
+            document.getElementById('preview-reading').textContent = cur.readingSummary;
+        }
+
+        function selectChar(id) {
+            SoundFX.click();
+            state.char = CHARACTERS.find(c => c.id === id);
+            renderStartScreen();
+        }
+
+        function selectGrade(g) {
+            SoundFX.click();
+            state.grade = g;
+            state.chalIdx = 0;
+            state.storyIdx = 0;
+            renderStartScreen();
+        }
+
+        function goToStartScreen() {
+            SoundFX.click();
+            SpeechEngine.stop();
+            document.getElementById('top-navbar').classList.add('hidden');
+            ['view-math', 'view-stories', 'view-achievements'].forEach(id => document.getElementById(id).classList.add('hidden'));
+            document.getElementById('screen-start').classList.remove('hidden');
+            renderStartScreen();
+        }
+
+        function launchGame(initialMode) {
+            SoundFX.click();
+            document.getElementById('screen-start').classList.add('hidden');
+            document.getElementById('top-navbar').classList.remove('hidden');
+            updateNavbar();
+            switchMode(initialMode);
+        }
+
+        /* =============================================================
+           6. ניווט בין 3 מצבי המשחק (מתמטיקה / סיפורים / הישגים)
+           ============================================================= */
+        function updateNavbar() {
+            const cur = CURRICULUM[state.grade];
+            document.getElementById('nav-avatar').textContent = state.char.emoji;
+            document.getElementById('nav-grade').textContent = cur.gradeName;
+            document.getElementById('nav-stars').textContent = state.stars;
+        }
+
+        function switchMode(mode) {
+            SoundFX.click();
+            SpeechEngine.stop();
+            state.mode = mode;
+
+            ['view-math', 'view-stories', 'view-achievements'].forEach(id => document.getElementById(id).classList.add('hidden'));
+
+            // עיצוב לשוניות פעילות
+            const tabMath = document.getElementById('tab-math');
+            const tabStories = document.getElementById('tab-stories');
+            const tabAch = document.getElementById('tab-achievements');
+
+            tabMath.className = mode === 'math'
+                ? 'btn-3d flex-1 lg:flex-initial font-display font-extrabold text-sm sm:text-base px-4 sm:px-5 py-2.5 rounded-2xl flex items-center justify-center gap-2 bg-emerald-600 text-white border-2 border-emerald-700'
+                : 'btn-3d flex-1 lg:flex-initial font-display font-extrabold text-sm sm:text-base px-4 sm:px-5 py-2.5 rounded-2xl flex items-center justify-center gap-2 bg-white text-emerald-700 border-2 border-emerald-200 hover:bg-emerald-50';
+
+            tabStories.className = mode === 'stories'
+                ? 'btn-3d flex-1 lg:flex-initial font-display font-extrabold text-sm sm:text-base px-4 sm:px-5 py-2.5 rounded-2xl flex items-center justify-center gap-2 bg-blue-600 text-white border-2 border-blue-700'
+                : 'btn-3d flex-1 lg:flex-initial font-display font-extrabold text-sm sm:text-base px-4 sm:px-5 py-2.5 rounded-2xl flex items-center justify-center gap-2 bg-white text-blue-700 border-2 border-blue-200 hover:bg-blue-50';
+
+            tabAch.className = mode === 'achievements'
+                ? 'btn-3d flex-1 lg:flex-initial font-display font-extrabold text-sm sm:text-base px-4 sm:px-5 py-2.5 rounded-2xl flex items-center justify-center gap-2 bg-amber-500 text-white border-2 border-amber-600'
+                : 'btn-3d flex-1 lg:flex-initial font-display font-extrabold text-sm sm:text-base px-4 sm:px-5 py-2.5 rounded-2xl flex items-center justify-center gap-2 bg-white text-amber-700 border-2 border-amber-200 hover:bg-amber-50';
+
+            if (mode === 'math') {
+                document.getElementById('view-math').classList.remove('hidden');
+                document.getElementById('math-grade-label').textContent = CURRICULUM[state.grade].gradeName;
+                document.getElementById('math-solved-count').textContent = state.mathSolved;
+                setMathSubMode(state.mathSubMode);
+            } else if (mode === 'stories') {
+                document.getElementById('view-stories').classList.remove('hidden');
+                renderStoryArena();
+            } else if (mode === 'achievements') {
+                document.getElementById('view-achievements').classList.remove('hidden');
+                renderAchievements();
+            }
+        }
+
+        /* =============================================================
+           7. זירת המתמטיקה: תת-מצב א' (מחולל אינסופי) + תת-מצב ב' (אתגרים)
+           ============================================================= */
+        function setMathSubMode(sub) {
+            SoundFX.click();
+            SpeechEngine.stop();
+            state.mathSubMode = sub;
+
+            const btnInf = document.getElementById('subtab-infinite');
+            const btnChal = document.getElementById('subtab-challenges');
+            const panelInf = document.getElementById('math-infinite-panel');
+            const panelChal = document.getElementById('math-challenges-panel');
+
+            if (sub === 'infinite') {
+                btnInf.className = 'btn-3d font-display font-extrabold text-sm sm:text-base px-4 py-3 rounded-2xl bg-emerald-600 text-white border-2 border-emerald-700 flex items-center gap-2';
+                btnChal.className = 'btn-3d font-display font-extrabold text-sm sm:text-base px-4 py-3 rounded-2xl bg-orange-50 text-orange-800 border-2 border-orange-300 hover:bg-orange-100 flex items-center gap-2';
+                panelInf.classList.remove('hidden');
+                panelChal.classList.add('hidden');
+                generateInfiniteExercise();
+            } else {
+                btnChal.className = 'btn-3d font-display font-extrabold text-sm sm:text-base px-4 py-3 rounded-2xl bg-orange-500 text-white border-2 border-orange-600 flex items-center gap-2';
+                btnInf.className = 'btn-3d font-display font-extrabold text-sm sm:text-base px-4 py-3 rounded-2xl bg-emerald-50 text-emerald-800 border-2 border-emerald-300 hover:bg-emerald-100 flex items-center gap-2';
+                panelChal.classList.remove('hidden');
+                panelInf.classList.add('hidden');
+                renderMathChallenge();
+            }
+        }
+
+        function randInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        // מחולל תרגילים דינמי המותאם פדגוגית לכל כיתה א'-ו'
+        function generateInfiniteExercise() {
+            SpeechEngine.stop();
+            const g = state.grade;
+            let ex = { topic: '', prompt: 'פתרו את התרגיל הבא:', eq: '', speech: '', visual: '', answer: 0, locked: false };
+
+            if (g === 1) {
+                // כיתה א': חיבור וחיסור עד 20, השלמה ל-10
+                const type = randInt(1, 3);
+                if (type === 1) {
+                    const a = randInt(2, 12), b = randInt(1, 20 - a);
+                    ex.topic = 'חיבור עד 20';
+                    ex.eq = `${a} + ${b} = ?`;
+                    ex.speech = `כמה זה ${a} ועוד ${b}?`;
+                    if (a <= 10 && b <= 10) ex.visual = '🍎'.repeat(a) + '  ➕  ' + '🍏'.repeat(b);
+                    ex.answer = a + b;
+                } else if (type === 2) {
+                    const a = randInt(6, 18), b = randInt(1, a - 1);
+                    ex.topic = 'חיסור עד 20';
+                    ex.eq = `${a} - ${b} = ?`;
+                    ex.speech = `כמה זה ${a} פחות ${b}?`;
+                    ex.answer = a - b;
+                } else {
+                    const a = randInt(1, 9);
+                    ex.topic = 'השלמה ל-10';
+                    ex.prompt = 'השלימו את המספר החסר כדי להגיע ל-10:';
+                    ex.eq = `${a} + ? = 10`;
+                    ex.speech = `${a} ועוד כמה שווה 10?`;
+                    ex.visual = '⭐'.repeat(a) + '⬜'.repeat(10 - a);
+                    ex.answer = 10 - a;
+                }
+            } else if (g === 2) {
+                // כיתה ב': חיבור וחיסור עד 100, כפל בסיסי
+                const type = randInt(1, 3);
+                if (type === 1) {
+                    const a = randInt(15, 65), b = randInt(11, 34);
+                    ex.topic = 'חיבור עד 100';
+                    ex.eq = `${a} + ${b} = ?`;
+                    ex.speech = `כמה זה ${a} ועוד ${b}?`;
+                    ex.answer = a + b;
+                } else if (type === 2) {
+                    const a = randInt(40, 95), b = randInt(12, 38);
+                    ex.topic = 'חיסור עד 100';
+                    ex.eq = `${a} - ${b} = ?`;
+                    ex.speech = `כמה זה ${a} פחות ${b}?`;
+                    ex.answer = a - b;
+                } else {
+                    const a = randInt(2, 5), b = randInt(2, 10);
+                    ex.topic = 'כפל כחיבור חוזר';
+                    ex.eq = `${a} × ${b} = ?`;
+                    ex.speech = `כמה זה ${a} כפול ${b}?`;
+                    ex.answer = a * b;
+                }
+            } else if (g === 3) {
+                // כיתה ג': לוח הכפל עד 100, חילוק, סדר פעולות
+                const type = randInt(1, 3);
+                if (type === 1) {
+                    const a = randInt(3, 10), b = randInt(3, 10);
+                    ex.topic = 'לוח הכפל';
+                    ex.eq = `${a} × ${b} = ?`;
+                    ex.speech = `כמה זה ${a} כפול ${b}?`;
+                    ex.answer = a * b;
+                } else if (type === 2) {
+                    const b = randInt(3, 9), ans = randInt(3, 10), a = b * ans;
+                    ex.topic = 'חילוק';
+                    ex.eq = `${a} ÷ ${b} = ?`;
+                    ex.speech = `כמה זה ${a} לחלק ל-${b}?`;
+                    ex.answer = ans;
+                } else {
+                    const a = randInt(2, 15), b = randInt(2, 6), c = randInt(2, 6);
+                    ex.topic = 'סדר פעולות חשבון';
+                    ex.eq = `${a} + ${b} × ${c} = ?`;
+                    ex.speech = `כמה זה ${a} ועוד ${b} כפול ${c}? זכרו שקודם פותרים כפל.`;
+                    ex.answer = a + (b * c);
+                }
+            } else if (g === 4) {
+                // כיתה ד': כפל דו-ספרתי בחד-ספרתי, חילוק, מספרים גדולים
+                const type = randInt(1, 3);
+                if (type === 1) {
+                    const a = randInt(12, 35), b = randInt(3, 8);
+                    ex.topic = 'כפל במאונך / פילוג';
+                    ex.eq = `${a} × ${b} = ?`;
+                    ex.speech = `כמה זה ${a} כפול ${b}?`;
+                    ex.answer = a * b;
+                } else if (type === 2) {
+                    const a = randInt(120, 480) * 10, b = randInt(110, 390) * 10;
+                    ex.topic = 'חיבור מספרים גדולים';
+                    ex.eq = `${a} + ${b} = ?`;
+                    ex.speech = `כמה זה ${a} ועוד ${b}?`;
+                    ex.answer = a + b;
+                } else {
+                    const b = randInt(4, 12), ans = randInt(11, 20), a = b * ans;
+                    ex.topic = 'חילוק מתקדם';
+                    ex.eq = `${a} ÷ ${b} = ?`;
+                    ex.speech = `כמה זה ${a} לחלק ל-${b}?`;
+                    ex.answer = ans;
+                }
+            } else if (g === 5) {
+                // כיתה ה': אחוזים שלמים, שברים עשרוניים, חזקות
+                const type = randInt(1, 3);
+                if (type === 1) {
+                    const percents = [10, 20, 25, 50];
+                    const p = percents[randInt(0, percents.length - 1)];
+                    const base = randInt(2, 12) * 20;
+                    ex.topic = 'חישוב אחוזים';
+                    ex.prompt = `כמה הם ${p}% מתוך ${base}?`;
+                    ex.eq = `${p}% × ${base} = ?`;
+                    ex.speech = `כמה הם ${p} אחוז מתוך ${base}?`;
+                    ex.answer = (p / 100) * base;
+                } else if (type === 2) {
+                    const a = randInt(1, 9) * 0.5, b = randInt(1, 9) * 0.5;
+                    ex.topic = 'שברים עשרוניים';
+                    ex.eq = `${a} + ${b} = ?`;
+                    ex.speech = `כמה זה ${a} ועוד ${b}?`;
+                    ex.answer = Number((a + b).toFixed(2));
+                } else {
+                    const base = randInt(2, 10);
+                    ex.topic = 'ריבוע של מספר (חזקה 2)';
+                    ex.eq = `${base}² = ?`;
+                    ex.speech = `כמה זה ${base} בריבוע, כלומר ${base} כפול ${base}?`;
+                    ex.answer = base * base;
+                }
+            } else {
+                // כיתה ו': משוואות עם נעלם x, מספרים מכוונים
+                const type = randInt(1, 3);
+                if (type === 1) {
+                    const a = randInt(2, 6), x = randInt(2, 12), b = randInt(1, 15);
+                    const rhs = a * x + b;
+                    ex.topic = 'אלגברה • מציאת הנעלם x';
+                    ex.prompt = 'פתרו את המשוואה ומצאו את ערכו של x:';
+                    ex.eq = `${a}x + ${b} = ${rhs}`;
+                    ex.speech = `פתרו את המשוואה: ${a} איקס ועוד ${b} שווה ${rhs}. מהו איקס?`;
+                    ex.answer = x;
+                } else if (type === 2) {
+                    const a = randInt(2, 5), x = randInt(4, 15), b = randInt(2, 10);
+                    const rhs = a * x - b;
+                    ex.topic = 'אלגברה • משוואה עם חיסור';
+                    ex.prompt = 'מצאו את ערכו של x:';
+                    ex.eq = `${a}x - ${b} = ${rhs}`;
+                    ex.speech = `פתרו את המשוואה: ${a} איקס פחות ${b} שווה ${rhs}. מהו איקס?`;
+                    ex.answer = x;
+                } else {
+                    const a = randInt(-15, -2), b = randInt(5, 25);
+                    ex.topic = 'מספרים מכוונים (חיוביים ושליליים)';
+                    ex.eq = `(${a}) + ${b} = ?`;
+                    ex.speech = `כמה זה מינוס ${Math.abs(a)} ועוד ${b}?`;
+                    ex.answer = a + b;
+                }
+            }
+
+            state.infExercise = ex;
+            document.getElementById('inf-topic-badge').textContent = ex.topic;
+            document.getElementById('inf-prompt').textContent = ex.prompt;
+            document.getElementById('inf-equation').textContent = ex.eq;
+            document.getElementById('inf-visual').textContent = ex.visual;
+
+            const input = document.getElementById('inf-answer-input');
+            input.value = '';
+            input.disabled = false;
+            input.focus();
+
+            document.getElementById('inf-feedback').classList.add('hidden');
+            document.getElementById('btn-check-inf').disabled = false;
+        }
+
+        function speakMathInfinite() {
+            SpeechEngine.speak(state.infExercise.speech, 'other');
+        }
+
+        // פעולות מקלדת מספרים על המסך
+        function numpadPress(ch) {
+            if (state.infExercise.locked) return;
+            SoundFX.click();
+            const input = document.getElementById('inf-answer-input');
+            if (input.value.length < 8) {
+                input.value += ch;
+            }
+        }
+        function numpadBackspace() {
+            if (state.infExercise.locked) return;
+            SoundFX.click();
+            const input = document.getElementById('inf-answer-input');
+            input.value = input.value.slice(0, -1);
+        }
+        function numpadClear() {
+            if (state.infExercise.locked) return;
+            SoundFX.click();
+            document.getElementById('inf-answer-input').value = '';
+        }
+
+        function checkInfiniteAnswer() {
+            if (state.infExercise.locked) {
+                generateInfiniteExercise();
+                return;
+            }
+            const input = document.getElementById('inf-answer-input');
+            const raw = input.value.trim();
+            const fb = document.getElementById('inf-feedback');
+
+            if (raw === '' || isNaN(Number(raw))) {
+                SoundFX.err();
+                fb.className = 'rounded-2xl p-4 border-2 border-amber-400 bg-amber-50 text-amber-900 font-bold text-base animate-pop';
+                fb.textContent = '✏️ הקלידו מספר בתיבת התשובה לפני הבדיקה!';
+                fb.classList.remove('hidden');
+                return;
+            }
+
+            const userVal = Number(raw);
+            const isCorrect = Math.abs(userVal - state.infExercise.answer) < 0.001;
+
+            if (isCorrect) {
+                state.infExercise.locked = true;
+                SoundFX.win();
+                state.stars += 5;
+                state.mathSolved += 1;
+                updateNavbar();
+                document.getElementById('math-solved-count').textContent = state.mathSolved;
+
+                fb.className = 'rounded-2xl p-4 border-2 border-emerald-500 bg-emerald-50 text-emerald-950 font-extrabold text-lg flex items-center justify-between gap-3 animate-pop';
+                fb.innerHTML = `
+                    <span>🌟 כל הכבוד מיילי! התשובה ${state.infExercise.answer} נכונה! (+5 כוכבים)</span>
+                    <button onclick="generateInfiniteExercise()" class="btn-3d bg-emerald-600 text-white text-sm px-4 py-2 rounded-xl shrink-0">לתרגיל הבא ⬅️</button>
+                `;
+                fb.classList.remove('hidden');
+                if (state.mathSolved % 5 === 0) launchConfetti();
+            } else {
+                SoundFX.err();
+                input.classList.add('animate-shake');
+                setTimeout(() => input.classList.remove('animate-shake'), 400);
+                fb.className = 'rounded-2xl p-4 border-2 border-rose-400 bg-rose-50 text-rose-950 font-bold text-base animate-pop';
+                fb.textContent = `🤔 התשובה ${userVal} אינה מדויקת, מיילי. נסי לחשב שוב!`;
+                fb.classList.remove('hidden');
+            }
+        }
+
+        // רינדור 5 אתגרי החשיבה וההמחשה
+        function renderMathChallenge() {
+            SpeechEngine.stop();
+            const list = CURRICULUM[state.grade].challenges;
+            const idx = state.chalIdx;
+            const item = list[idx];
+
+            // בורר אתגרים 1..5
+            document.getElementById('challenge-pills').innerHTML = list.map((_, i) => {
+                const done = state.chalSolvedMap[`${state.grade}-${i}`];
+                const active = i === idx;
+                return `
+                    <button onclick="selectMathChallenge(${i})"
+                        class="btn-3d font-display font-bold text-sm px-4 py-2 rounded-xl border-2 ${
+                            active
+                                ? 'bg-orange-500 text-white border-orange-700'
+                                : done
+                                    ? 'bg-emerald-100 text-emerald-900 border-emerald-400'
+                                    : 'bg-white text-slate-700 border-slate-300'
+                        }">
+                        אתגר ${i + 1} ${done ? '✅' : ''}
+                    </button>
+                `;
+            }).join('');
+
+            document.getElementById('chal-badge').textContent = `אתגר ${idx + 1} מתוך ${list.length} • ${CURRICULUM[state.grade].gradeName}`;
+            document.getElementById('chal-question').textContent = item.q;
+            document.getElementById('chal-visual').textContent = item.visual;
+            document.getElementById('chal-hint').textContent = item.hint;
+            document.getElementById('chal-hint').classList.add('hidden');
+            document.getElementById('chal-feedback').classList.add('hidden');
+
+            const letters = ['א׳', 'ב׳', 'ג׳', 'ד׳'];
+            document.getElementById('chal-options').innerHTML = item.options.map((opt, i) => `
+                <button onclick="answerMathChallenge(${i})" id="chal-opt-${i}"
+                    class="btn-3d text-right p-4 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-orange-50 hover:border-orange-400 font-bold text-base sm:text-lg text-slate-800 flex items-center gap-3">
+                    <span class="w-8 h-8 rounded-xl bg-white border border-slate-300 flex items-center justify-center font-display text-sm text-orange-700 shrink-0">${letters[i]}</span>
+                    <span>${opt}</span>
+                </button>
+            `).join('');
+        }
+
+        function selectMathChallenge(i) {
+            SoundFX.click();
+            state.chalIdx = i;
+            renderMathChallenge();
+        }
+
+        function speakMathChallenge() {
+            const item = CURRICULUM[state.grade].challenges[state.chalIdx];
+            SpeechEngine.speak(item.q, 'other');
+        }
+
+        function toggleChalHint() {
+            SoundFX.click();
+            document.getElementById('chal-hint').classList.toggle('hidden');
+        }
+
+        function answerMathChallenge(choice) {
+            const list = CURRICULUM[state.grade].challenges;
+            const item = list[state.chalIdx];
+            const fb = document.getElementById('chal-feedback');
+            const fbText = document.getElementById('chal-feedback-text');
+            const nextBtn = document.getElementById('chal-next-btn');
+
+            if (choice === item.correct) {
+                SoundFX.win();
+                item.options.forEach((_, i) => {
+                    const b = document.getElementById(`chal-opt-${i}`);
+                    b.disabled = true;
+                    b.className = i === item.correct
+                        ? 'p-4 rounded-2xl border-4 border-emerald-500 bg-emerald-100 font-extrabold text-base sm:text-lg text-emerald-950 flex items-center gap-3'
+                        : 'p-4 rounded-2xl border-2 border-slate-200 bg-slate-100 opacity-50 font-bold text-base sm:text-lg text-slate-500 flex items-center gap-3';
+                });
+
+                const key = `${state.grade}-${state.chalIdx}`;
+                if (!state.chalSolvedMap[key]) {
+                    state.chalSolvedMap[key] = true;
+                    state.stars += 10;
+                    state.mathSolved += 1;
+                    updateNavbar();
+                    document.getElementById('math-solved-count').textContent = state.mathSolved;
+                    launchConfetti();
+                }
+
+                fb.className = 'rounded-2xl p-5 border-2 border-emerald-500 bg-emerald-50 text-emerald-950 animate-pop space-y-3';
+                fbText.textContent = `🌟 אלופה מיילי שפיר! ${item.explanation}`;
+                nextBtn.classList.remove('hidden');
+                fb.classList.remove('hidden');
+            } else {
+                SoundFX.err();
+                const btn = document.getElementById(`chal-opt-${choice}`);
+                btn.classList.add('animate-shake', 'border-rose-400', 'bg-rose-50');
+                setTimeout(() => btn.classList.remove('animate-shake'), 400);
+
+                fb.className = 'rounded-2xl p-4 border-2 border-rose-400 bg-rose-50 text-rose-950 animate-pop';
+                fbText.textContent = `🤔 לא בדיוק, מיילי! רמז: ${item.hint}`;
+                nextBtn.classList.add('hidden');
+                fb.classList.remove('hidden');
+            }
+        }
+
+        function nextMathChallenge() {
+            SoundFX.click();
+            const list = CURRICULUM[state.grade].challenges;
+            state.chalIdx = (state.chalIdx + 1) % list.length;
+            renderMathChallenge();
+        }
+
+        /* =============================================================
+           8. זירת הסיפורים וההקראה + שאלת חשבון מהסיפור
+           ============================================================= */
+        function renderStoryArena() {
+            SpeechEngine.stop();
+            const cur = CURRICULUM[state.grade];
+            const stories = cur.stories;
+            const sIdx = state.storyIdx;
+            const story = stories[sIdx];
+            const prog = state.storyProgress[`${state.grade}-${sIdx}`] || { q0: false, q1: false };
+
+            document.getElementById('story-grade-label').textContent = cur.gradeName;
+
+            // בורר סיפור 1 / 2 / 3
+            document.getElementById('story-selector-pills').innerHTML = stories.map((st, i) => {
+                const p = state.storyProgress[`${state.grade}-${i}`];
+                const isDone = p && p.q0 && p.q1;
+                const isActive = i === sIdx;
+                return `
+                    <button onclick="selectStory(${i})"
+                        class="btn-3d font-display font-extrabold text-sm sm:text-base px-4 py-2 rounded-xl border-2 ${
+                            isActive
+                                ? 'bg-blue-600 text-white border-blue-800'
+                                : isDone
+                                    ? 'bg-emerald-100 text-emerald-900 border-emerald-400'
+                                    : 'bg-slate-50 text-slate-800 border-slate-300'
+                        }">
+                        סיפור ${i + 1} ${isDone ? '✅' : ''}
+                    </button>
+                `;
+            }).join('');
+
+            // מילוי כרטיס הסיפור
+            document.getElementById('story-icon').textContent = story.icon;
+            document.getElementById('story-title').textContent = story.title;
+            const bodyEl = document.getElementById('story-body');
+            bodyEl.textContent = story.text;
+            bodyEl.className = `text-slate-900 font-semibold ${cur.storyFont}`;
+
+            // רינדור שאלה 1 (הבנת הנקרא)
+            renderStoryQuestionBox(0, story.qReading, prog.q0);
+            // רינדור שאלה 2 (מתמטיקה מהסיפור)
+            document.getElementById('sq1-visual').textContent = story.qMath.visual;
+            renderStoryQuestionBox(1, story.qMath, prog.q1);
+        }
+
+        function renderStoryQuestionBox(qNum, qData, alreadySolved) {
+            document.getElementById(`sq${qNum}-text`).textContent = qData.text;
+            const letters = ['א׳', 'ב׳', 'ג׳', 'ד׳'];
+            const optsEl = document.getElementById(`sq${qNum}-options`);
+            const fbEl = document.getElementById(`sq${qNum}-feedback`);
+
+            optsEl.innerHTML = qData.options.map((opt, i) => {
+                let cls = 'btn-3d text-right p-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-400 font-bold text-sm sm:text-base text-slate-800 flex items-center gap-2.5';
+                if (alreadySolved) {
+                    cls = i === qData.correct
+                        ? 'p-3.5 rounded-2xl border-4 border-emerald-500 bg-emerald-100 font-extrabold text-sm sm:text-base text-emerald-950 flex items-center gap-2.5'
+                        : 'p-3.5 rounded-2xl border-2 border-slate-200 bg-slate-100 opacity-50 font-bold text-sm sm:text-base text-slate-500 flex items-center gap-2.5';
+                }
+                return `
+                    <button onclick="answerStoryQuestion(${qNum}, ${i})" id="sq${qNum}-opt-${i}" ${alreadySolved ? 'disabled' : ''} class="${cls}">
+                        <span class="w-7 h-7 rounded-lg bg-white border border-slate-300 flex items-center justify-center font-display text-xs shrink-0">${letters[i]}</span>
+                        <span>${opt}</span>
+                    </button>
+                `;
+            }).join('');
+
+            if (alreadySolved) {
+                fbEl.className = 'rounded-2xl p-3.5 border-2 border-emerald-400 bg-emerald-50 text-emerald-950 text-sm sm:text-base font-bold';
+                fbEl.textContent = `✅ כל הכבוד מיילי! ${qData.explanation}`;
+                fbEl.classList.remove('hidden');
+            } else {
+                fbEl.classList.add('hidden');
+            }
+        }
+
+        function selectStory(i) {
+            SoundFX.click();
+            state.storyIdx = i;
+            renderStoryArena();
+        }
+
+        function toggleStorySpeech() {
+            const story = CURRICULUM[state.grade].stories[state.storyIdx];
+            SpeechEngine.speak(`${story.title}. ${story.text}`, 'story');
+        }
+
+        function speakStoryQuestion(qNum) {
+            const story = CURRICULUM[state.grade].stories[state.storyIdx];
+            const qText = qNum === 0 ? story.qReading.text : story.qMath.text;
+            SpeechEngine.speak(qText, 'other');
+        }
+
+        function answerStoryQuestion(qNum, choice) {
+            const story = CURRICULUM[state.grade].stories[state.storyIdx];
+            const qData = qNum === 0 ? story.qReading : story.qMath;
+            const fbEl = document.getElementById(`sq${qNum}-feedback`);
+
+            if (choice === qData.correct) {
+                SoundFX.win();
+                const key = `${state.grade}-${state.storyIdx}`;
+                if (!state.storyProgress[key]) state.storyProgress[key] = { q0: false, q1: false };
+                if (!state.storyProgress[key][`q${qNum}`]) {
+                    state.storyProgress[key][`q${qNum}`] = true;
+                    state.stars += 10;
+                    if (qNum === 1) state.mathSolved += 1;
+                    updateNavbar();
+                    if (state.storyProgress[key].q0 && state.storyProgress[key].q1) {
+                        launchConfetti();
+                    }
+                }
+                renderStoryArena();
+            } else {
+                SoundFX.err();
+                const btn = document.getElementById(`sq${qNum}-opt-${choice}`);
+                btn.classList.add('animate-shake', 'border-rose-400', 'bg-rose-50');
+                setTimeout(() => btn.classList.remove('animate-shake'), 400);
+
+                fbEl.className = 'rounded-2xl p-3.5 border-2 border-rose-400 bg-rose-50 text-rose-950 text-sm sm:text-base font-bold animate-pop';
+                fbEl.textContent = '🤔 לא בדיוק, מיילי. קראי או האזיני שוב לסיפור ונסי תשובה אחרת!';
+                fbEl.classList.remove('hidden');
+            }
+        }
+
+        /* =============================================================
+           9. מסך הישגים וקונפטי
+           ============================================================= */
+        function renderAchievements() {
+            document.getElementById('ach-char-name').textContent = `מיילי שפיר ${state.char.emoji}`;
+            document.getElementById('ach-stars').textContent = state.stars;
+            document.getElementById('ach-math').textContent = state.mathSolved;
+
+            let completedStories = 0;
+            [0, 1, 2].forEach(i => {
+                const p = state.storyProgress[`${state.grade}-${i}`];
+                if (p && p.q0 && p.q1) completedStories++;
+            });
+            document.getElementById('ach-stories').textContent = `${completedStories} / 3`;
+
+            const badges = [
+                { icon: '🧮', title: 'מתחילים בחשבון', desc: 'פתרו תרגיל ראשון', unlocked: state.mathSolved >= 1 },
+                { icon: '⚡', title: 'אלוף החישובים', desc: 'פתרו 5 תרגילים', unlocked: state.mathSolved >= 5 },
+                { icon: '📖', title: 'חובב סיפורים', desc: 'השלימו סיפור ראשון', unlocked: completedStories >= 1 },
+                { icon: '👑', title: 'מאסטר הכיתה', desc: 'השלימו את כל 3 הסיפורים', unlocked: completedStories === 3 }
+            ];
+
+            document.getElementById('badges-grid').innerHTML = badges.map(b => `
+                <div class="p-4 rounded-2xl border-2 text-center ${
+                    b.unlocked ? 'bg-amber-50 border-amber-400 text-slate-900' : 'bg-slate-100 border-slate-200 text-slate-400 opacity-70'
+                }">
+                    <div class="text-3xl mb-1">${b.unlocked ? b.icon : '🔒'}</div>
+                    <div class="font-display font-extrabold text-sm">${b.title}</div>
+                    <div class="text-xs mt-0.5">${b.desc}</div>
+                </div>
+            `).join('');
+        }
+
+        function launchConfetti() {
+            const colors = ['#10b981', '#3b82f6', '#f59e0b', '#ec4899', '#8b5cf6'];
+            for (let i = 0; i < 45; i++) {
+                const el = document.createElement('div');
+                el.className = 'confetti';
+                el.style.left = Math.random() * 100 + 'vw';
+                el.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                el.style.animationDuration = (Math.random() * 1.8 + 1.5) + 's';
+                document.body.appendChild(el);
+                setTimeout(() => el.remove(), 3500);
+            }
+        }
+
+        // אתחול המשחק בטעינה
+        window.onload = () => {
+            renderStartScreen();
+        };
+    </script>
+</body>
+</html>
